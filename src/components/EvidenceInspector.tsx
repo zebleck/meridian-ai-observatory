@@ -94,10 +94,16 @@ export const EvidenceInspector: React.FC = () => {
     : null;
 
   return (
-    <aside
-      aria-label="Evidence Lineage and Knockout Inspector"
-      className="fixed bottom-0 right-0 top-[97px] z-30 flex w-full max-w-[440px] flex-col border-l border-[#DCD8CE] bg-[#FAF9F6] shadow-[-8px_0_24px_rgba(22,24,29,0.08)] md:top-14"
-    >
+    <>
+      {/* Mobile-only soft backdrop for tapping outside to dismiss */}
+      <div
+        className="fixed inset-0 top-[97px] z-30 bg-[#16181D]/20 md:hidden"
+        onClick={() => setInspectorOpen(false)}
+      />
+      <aside
+        aria-label="Evidence Lineage and Knockout Inspector"
+        className="fixed bottom-0 right-0 top-[97px] z-40 flex w-full max-w-[430px] flex-col border-l border-[#D5D0C5] bg-[#FAF9F6] shadow-[-12px_0_36px_rgba(22,24,29,0.14)] md:top-14"
+      >
       {/* Header */}
       <div className="flex items-start justify-between border-b border-[#E2DFD7] bg-[#FFFFFF] px-4 py-3.5">
         <div>
@@ -396,5 +402,6 @@ export const EvidenceInspector: React.FC = () => {
         )}
       </div>
     </aside>
+    </>
   );
 };

@@ -89,11 +89,7 @@ export const EpistemicRibbon: React.FC = () => {
             : 'border-[#E2DFD7] bg-[#F5F3EE]'
       }`}
     >
-      <div
-        className={`mx-auto max-w-[1440px] space-y-2 px-4 py-2 transition-all duration-200 ${
-          inspectorOpen ? 'lg:pr-[456px]' : ''
-        }`}
-      >
+      <div className="mx-auto max-w-[1440px] space-y-2 px-4 py-2">
         {/* Active Modifications Bar (only when user has changed scenarios/evidence/params) */}
         {hasAnyModification && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">

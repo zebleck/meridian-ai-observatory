@@ -171,6 +171,7 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       else if (e.key === 'Escape') {
         setMethodologyOpen(false);
         setShareQrOpen(false);
+        setInspectorOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);

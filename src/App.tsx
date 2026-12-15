@@ -20,20 +20,17 @@ const CHAPTER_ORDER: WorkspaceTab[] = [
   'history',
 ];
 
-const ChapterDivider: React.FC<{ num: string; label: string }> = ({ num, label }) => (
-  <div className="mb-5 flex items-center gap-3">
-    <span className="rounded-full border border-[#DCD8CE] bg-[#FFFFFF] px-2.5 py-0.5 font-mono-sci text-[10.5px] font-semibold tracking-wider text-[#1B4D89]">
+const ChapterDivider: React.FC<{ num: string }> = ({ num }) => (
+  <div className="mb-4 flex items-center gap-3">
+    <span className="rounded-full border border-[#DCD8CE] bg-[#FFFFFF] px-2.5 py-0.5 font-mono-sci text-[10px] font-semibold tracking-wider text-[#1B4D89]">
       CHAPTER {num} / 05
-    </span>
-    <span className="font-mono-sci text-[11px] font-medium uppercase tracking-widest text-[#7B8190]">
-      {label}
     </span>
     <div className="h-[1px] flex-1 bg-[#E2DFD7]" />
   </div>
 );
 
 const MeridianWorkspace: React.FC = () => {
-  const { setActiveTab, inspectorOpen, setMethodologyOpen } = useMeridian();
+  const { setActiveTab, setMethodologyOpen } = useMeridian();
 
   // Smooth scroll-spy: highlights whichever chapter is currently in focus in the sticky TopBar
   useEffect(() => {
@@ -68,11 +65,7 @@ const MeridianWorkspace: React.FC = () => {
       <TopBar />
       <EpistemicRibbon />
 
-      <main
-        className={`mx-auto max-w-[1440px] space-y-16 px-4 py-7 transition-all duration-200 ${
-          inspectorOpen ? 'lg:pr-[456px]' : ''
-        }`}
-      >
+      <main className="mx-auto max-w-[1440px] space-y-14 px-4 py-7">
         {/* Chapter 01 · Overview / Bottom Line */}
         <section id="chapter-observatory" className="scroll-mt-24 md:scroll-mt-20">
           <ObservatoryView />
@@ -80,25 +73,25 @@ const MeridianWorkspace: React.FC = () => {
 
         {/* Chapter 02 · How It Works */}
         <section id="chapter-mechanisms" className="scroll-mt-28 md:scroll-mt-24">
-          <ChapterDivider num="02" label="How It Works" />
+          <ChapterDivider num="02" />
           <MechanismsView />
         </section>
 
         {/* Chapter 03 · Why Experts Disagree */}
         <section id="chapter-disagreement" className="scroll-mt-28 md:scroll-mt-24">
-          <ChapterDivider num="03" label="Why Experts Disagree" />
+          <ChapterDivider num="03" />
           <DisagreementView />
         </section>
 
         {/* Chapter 04 · Policy Options */}
         <section id="chapter-interventions" className="scroll-mt-28 md:scroll-mt-24">
-          <ChapterDivider num="04" label="Policy Options" />
+          <ChapterDivider num="04" />
           <InterventionsView />
         </section>
 
         {/* Chapter 05 · Track Record */}
         <section id="chapter-history" className="scroll-mt-28 md:scroll-mt-24">
-          <ChapterDivider num="05" label="Track Record & Sources" />
+          <ChapterDivider num="05" />
           <HistoryView />
         </section>
 
