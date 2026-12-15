@@ -54,8 +54,8 @@ export const EpistemicRibbon: React.FC = () => {
   } = useMeridian();
 
   const isHistoricalMode = epistemicQuarter < 2026.94;
-  const showTimeScrubber =
-    timeMachineOpen || isHistoricalMode || isReplaying || activeTab === 'history';
+  // Never auto-open based on activeTab so scrolling into Chapter 5 never causes layout jump
+  const showTimeScrubber = timeMachineOpen || isHistoricalMode || isReplaying;
   const hasAnyModification =
     hasActiveInterventions ||
     reweightedCount > 0 ||
@@ -303,7 +303,7 @@ export const EpistemicRibbon: React.FC = () => {
                   ))}
                 </select>
               </div>
-              {activeTab !== 'history' && !isHistoricalMode && (
+              {!isHistoricalMode && (
                 <button
                   onClick={() => setTimeMachineOpen(false)}
                   className="rounded p-1 text-[#7B8190] hover:bg-[#E7E3DA] hover:text-[#16181D]"

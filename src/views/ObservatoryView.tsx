@@ -48,7 +48,7 @@ export const ObservatoryView: React.FC = () => {
     updateIntervention,
     mechanisms,
     customModelWeights,
-    setActiveTab,
+    jumpToSection,
     inspectEvidenceItem,
     inspectNodeEvidence,
     technicalMode,
@@ -193,7 +193,7 @@ export const ObservatoryView: React.FC = () => {
 
           {/* Card 2: Future Outlook & Disagreement */}
           <button
-            onClick={() => setActiveTab('disagreement')}
+            onClick={() => jumpToSection('disagreement')}
             className="group rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 text-left transition-all hover:border-[#1B4D89]/50 hover:shadow-[0_2px_10px_rgba(22,24,29,0.05)]"
           >
             <div className="flex items-center justify-between text-[11.5px] font-medium text-[#525866]">
@@ -551,7 +551,7 @@ export const ObservatoryView: React.FC = () => {
                   B. Test a Policy Response
                 </span>
                 <button
-                  onClick={() => setActiveTab('interventions')}
+                  onClick={() => jumpToSection('interventions')}
                   className="font-mono-sci text-[10.5px] text-[#0D7A6F] hover:underline"
                 >
                   All 7 Policies →
@@ -736,67 +736,16 @@ export const ObservatoryView: React.FC = () => {
         )}
       </section>
 
-      {/* 4. GUIDED DEEP-DIVE PORTALS (Clear Curated Next Steps) */}
-      <section>
-        <h2 className="mb-2.5 font-mono-sci text-[11px] font-semibold uppercase tracking-wider text-[#7B8190]">
-          Go Deeper Into the Model
-        </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              tab: 'mechanisms' as const,
-              icon: GitBranch,
-              accent: '#1B4D89',
-              title: 'How It Works',
-              question: 'See how the self-improvement loop actually works — and what real-world limits slow it down.',
-            },
-            {
-              tab: 'disagreement' as const,
-              icon: Scale,
-              accent: '#B84A27',
-              title: 'Why Experts Disagree',
-              question: 'Compare all 4 competing views and the 5 real-world tests that would settle the debate.',
-            },
-            {
-              tab: 'interventions' as const,
-              icon: FlaskConical,
-              accent: '#0D7A6F',
-              title: 'Policy Options',
-              question: 'Test 7 technical and governance choices, their honest costs, and what happens if rivals cheat.',
-            },
-            {
-              tab: 'history' as const,
-              icon: History,
-              accent: '#6D4C9A',
-              title: 'Track Record',
-              question: 'See how consensus changed since 2023 — including candidly where this model was wrong.',
-            },
-          ].map((card) => {
-            const Icon = card.icon;
-            return (
-              <button
-                key={card.tab}
-                onClick={() => setActiveTab(card.tab)}
-                className="group flex flex-col justify-between rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 text-left transition-all hover:border-[#1B4D89]/50 hover:shadow-[0_2px_10px_rgba(22,24,29,0.05)]"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span
-                      className="flex h-8 w-8 items-center justify-center rounded-lg"
-                      style={{ backgroundColor: `${card.accent}14`, color: card.accent }}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <ArrowRight className="h-4 w-4 text-[#9EA4B0] transition-transform group-hover:translate-x-0.5 group-hover:text-[#1B4D89]" />
-                  </div>
-                  <h3 className="mt-3 text-[14px] font-semibold text-[#16181D]">{card.title}</h3>
-                  <p className="mt-1 text-[12px] leading-relaxed text-[#525866]">{card.question}</p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      {/* Subtle transition cue into Chapter 02 */}
+      <div className="flex justify-center pt-1">
+        <button
+          onClick={() => jumpToSection('mechanisms')}
+          className="inline-flex items-center gap-2 rounded-full border border-[#E2DFD7] bg-[#FFFFFF] px-4 py-1.5 text-[12px] font-medium text-[#525866] shadow-[0_1px_2px_rgba(22,24,29,0.03)] transition-colors hover:border-[#1B4D89]/50 hover:text-[#1B4D89]"
+        >
+          <span>Continue to Chapter 02: How the self-improvement loop works</span>
+          <ChevronDown className="h-3.5 w-3.5" />
+        </button>
+      </div>
     </div>
   );
 };

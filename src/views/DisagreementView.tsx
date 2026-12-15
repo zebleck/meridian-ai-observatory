@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
+  ChevronDown,
+  ChevronUp,
   RotateCcw,
   Scale,
   Sliders,
@@ -70,9 +72,11 @@ export const DisagreementView: React.FC = () => {
     inspectEvidenceItem,
     updateMechanisms,
     resetMechanisms,
-    setActiveTab,
+    jumpToSection,
     technicalMode,
   } = useMeridian();
+
+  const [showAllCruxes, setShowAllCruxes] = useState(false);
 
   const [selectedModels, setSelectedModels] = useState<ModelId[]>([
     'm1_scaling_loop',
@@ -659,9 +663,9 @@ export const DisagreementView: React.FC = () => {
           </div>
         </div>
 
-        {/* 5 Actionable Question Cards */}
+        {/* Top 2 Decisive Questions visible immediately (63% of all disagreement); remaining 3 expandable */}
         <div className="mt-4 space-y-3">
-          {DECISIVE_CRUXES.map((crux, idx) => (
+          {(showAllCruxes ? DECISIVE_CRUXES : DECISIVE_CRUXES.slice(0, 2)).map((crux, idx) => (
             <div
               key={crux.id}
               className="rounded-lg border border-[#E8E4DC] bg-[#FAF9F6] p-3.5 transition-colors hover:border-[#CCC7BA]"
@@ -704,7 +708,7 @@ export const DisagreementView: React.FC = () => {
                       } else {
                         updateMechanisms({ alphaDelta: 0.08, syntheticRlMultiplier: 1.35 });
                       }
-                      setActiveTab('mechanisms');
+                      jumpToSection('mechanisms');
                     }}
                     className="rounded border border-[#1B4D89]/35 bg-[#1B4D89]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#1B4D89] hover:bg-[#1B4D89]/18"
                   >
@@ -735,6 +739,25 @@ export const DisagreementView: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+
+        <div className="mt-3.5 flex justify-center">
+          <button
+            onClick={() => setShowAllCruxes((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#DCD8CE] bg-[#FAF9F6] px-3.5 py-1.5 text-[12px] font-medium text-[#353A44] transition-colors hover:border-[#1B4D89]/50 hover:text-[#1B4D89]"
+          >
+            {showAllCruxes ? (
+              <>
+                <span>Show top 2 decisive questions</span>
+                <ChevronUp className="h-3.5 w-3.5" />
+              </>
+            ) : (
+              <>
+                <span>Show remaining 3 questions (self-practice, continual learning, safety tests)</span>
+                <ChevronDown className="h-3.5 w-3.5" />
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

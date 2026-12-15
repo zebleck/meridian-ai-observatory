@@ -25,6 +25,10 @@
     --m4: #6D4C9A;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: var(--paper);

@@ -387,10 +387,12 @@ export const InterventionsView: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE9E1] pb-2.5">
               <div>
                 <h2 className="text-[14px] font-semibold text-[#16181D]">
-                  Counterfactual vs. Baseline Trajectory
+                  {technicalMode
+                    ? 'Counterfactual vs. Baseline Trajectory'
+                    : 'With Your Policy vs. Doing Nothing'}
                 </h2>
                 <p className="text-[11px] text-[#7B8190]">
-                  Dashed cobalt = unmitigated baseline · Solid viridian = active intervention bundle
+                  Dashed blue = current path without new policy · Solid green = with your active policies
                 </p>
               </div>
               <div className="flex flex-wrap gap-1">
@@ -504,7 +506,7 @@ export const InterventionsView: React.FC = () => {
                       strokeWidth={1.2}
                     />
                     <text x={sx(0) + 6} y={pT + 12} className="fill-[#0D7A6F] font-mono-sci text-[9px] font-semibold">
-                      Control Surplus (Δ_ctrl &gt; 0)
+                      {technicalMode ? 'Control Surplus (Δ_ctrl > 0)' : 'Safety Keeping Pace (> 0)'}
                     </text>
                     <text
                       x={sx(0) - 6}
@@ -512,7 +514,7 @@ export const InterventionsView: React.FC = () => {
                       textAnchor="end"
                       className="fill-[#C23B2B] font-mono-sci text-[9px] font-semibold"
                     >
-                      Oversight Deficit
+                      {technicalMode ? 'Oversight Deficit' : 'Safety Falling Behind'}
                     </text>
 
                     {/* Gridlines */}

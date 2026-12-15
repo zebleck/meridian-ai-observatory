@@ -31,7 +31,7 @@ const TABS: Array<{
 export const TopBar: React.FC = () => {
   const {
     activeTab,
-    setActiveTab,
+    jumpToSection,
     inspectorOpen,
     setInspectorOpen,
     setMethodologyOpen,
@@ -44,6 +44,8 @@ export const TopBar: React.FC = () => {
     epistemicQuarter,
     activeInterventionCount,
     reweightedCount,
+    activeResult,
+    hasActiveInterventions,
   } = useMeridian();
 
   const isRewound = epistemicQuarter < 2026.94;
@@ -54,9 +56,9 @@ export const TopBar: React.FC = () => {
         {/* Left: Calm Brand Identity */}
         <div className="flex items-center gap-2.5">
           <button
-            onClick={() => setActiveTab('observatory')}
+            onClick={() => jumpToSection('observatory')}
             className="group flex items-center gap-2.5 text-left focus:outline-none"
-            title="MERIDIAN — Living Scientific Model of AI Development"
+            title="Scroll to top — MERIDIAN"
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#16181D]/15 bg-[#FFFFFF] shadow-[0_1px_2px_rgba(22,24,29,0.06)] transition-colors group-hover:border-[#1B4D89]/40">
               <svg viewBox="0 0 28 28" className="h-5 w-5" fill="none">
@@ -92,9 +94,9 @@ export const TopBar: React.FC = () => {
           </button>
         </div>
 
-        {/* Center: Human-Framed 5-Mode Navigation (desktop) */}
+        {/* Center: Scroll-Spy Chapter Jump Navigation (desktop) */}
         <nav
-          aria-label="Analytical workbenches"
+          aria-label="Chapters"
           className="hidden items-center rounded-lg border border-[#E2DFD7] bg-[#F3F1EC] p-0.5 md:flex"
         >
           {TABS.map((tab) => {
@@ -103,7 +105,7 @@ export const TopBar: React.FC = () => {
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => jumpToSection(tab.id)}
                 className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-all lg:px-3 lg:text-[12.5px] ${
                   active
                     ? 'bg-[#FFFFFF] text-[#16181D] shadow-[0_1px_2px_rgba(22,24,29,0.08)]'
@@ -194,7 +196,7 @@ export const TopBar: React.FC = () => {
 
       {/* Mobile Compact Navigation Bar */}
       <nav
-        aria-label="Mobile workbenches"
+        aria-label="Mobile chapters"
         className="grid grid-cols-5 gap-1 border-t border-[#ECE9E1] bg-[#F5F3EE] px-2 py-1.5 md:hidden"
       >
         {TABS.map((tab) => {
@@ -203,7 +205,7 @@ export const TopBar: React.FC = () => {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => jumpToSection(tab.id)}
               className={`flex flex-col items-center justify-center gap-0.5 rounded-md py-1 text-[10.5px] font-medium transition-colors ${
                 active ? 'bg-[#FFFFFF] text-[#16181D] shadow-xs' : 'text-[#525866]'
               }`}
@@ -214,6 +216,48 @@ export const TopBar: React.FC = () => {
           );
         })}
       </nav>
+
+      {/* Whisper-Quiet Live Model Ticker (only when user scrolled past Chapter 1) */}
+      {activeTab !== 'observatory' && (
+        <div className="hidden border-t border-[#ECE9E1] bg-[#FAF9F6]/90 px-4 py-1 md:block">
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between text-[11px]">
+            <span className="font-mono-sci text-[10px] uppercase tracking-wider text-[#7B8190]">
+              Live Model Status · Updates as you explore
+            </span>
+            <div className="flex items-center gap-5 font-mono-sci">
+              <span>
+                <span className="text-[#7B8190]">Today: </span>
+                <strong className="text-[#1B4D89]">{activeResult.currentREff.p50.toFixed(2)}</strong>
+                <span className="text-[#7B8190]"> / 1.00</span>
+              </span>
+              <span>
+                <span className="text-[#7B8190]">2030 Snowball Odds: </span>
+                <strong className={hasActiveInterventions ? 'text-[#0D7A6F]' : 'text-[#16181D]'}>
+                  {(activeResult.probRsiBy2030.p50 * 100).toFixed(0)}%
+                </strong>
+              </span>
+              <span>
+                <span className="text-[#7B8190]">2029 Safety: </span>
+                <strong
+                  className={
+                    activeResult.controlMargin2029 < -0.15
+                      ? 'text-[#C23B2B]'
+                      : activeResult.controlMargin2029 >= 0.05
+                        ? 'text-[#0D7A6F]'
+                        : 'text-[#B86B11]'
+                  }
+                >
+                  {activeResult.controlMargin2029 < -0.15
+                    ? 'Falling Behind'
+                    : activeResult.controlMargin2029 >= 0.05
+                      ? 'Keeping Pace'
+                      : 'Barely Even'}
+                </strong>
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 };

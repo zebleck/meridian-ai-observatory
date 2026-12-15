@@ -1,6 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Eye,
   EyeOff,
@@ -28,7 +31,11 @@ export const HistoryView: React.FC = () => {
     reweightedCount,
     resetEvidenceWeights,
     technicalMode,
+    setTimeMachineOpen,
+    setInspectorOpen,
   } = useMeridian();
+
+  const [showFullLedger, setShowFullLedger] = useState(false);
 
   // Calibration reliability curve data (illustrative empirical audit across 68 resolved sub-forecasts 2023-2026)
   const reliabilityPoints = useMemo(
@@ -77,17 +84,24 @@ export const HistoryView: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {reweightedCount > 0 && (
               <button
                 onClick={resetEvidenceWeights}
                 className="rounded-md border border-[#B86B11]/35 bg-[#FDF7EC] px-3 py-1.5 font-mono-sci text-[11px] font-semibold text-[#8E5108]"
               >
-                Reset {reweightedCount} Evidence Perturbations
+                Reset {reweightedCount} Study Edits
               </button>
             )}
+            <button
+              onClick={() => setTimeMachineOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#1B4D89]/35 bg-[#1B4D89]/8 px-3 py-1.5 text-[12px] font-medium text-[#1B4D89] hover:bg-[#1B4D89]/15"
+            >
+              <Clock className="h-3.5 w-3.5" />
+              <span>Open Time Machine</span>
+            </button>
             <div className="rounded-lg border border-[#E2DFD7] bg-[#FAF9F6] px-3 py-1.5 font-mono-sci text-[11px]">
-              <span className="text-[#7B8190]">Active Date: </span>
+              <span className="text-[#7B8190]">Viewing: </span>
               <strong className="text-[#1B4D89]">{formatQuarterLabel(epistemicQuarter)}</strong>
             </div>
           </div>
@@ -500,9 +514,9 @@ export const HistoryView: React.FC = () => {
         </div>
       </div>
 
-      {/* Full Live Evidence & Bayesian Likelihood Ledger */}
-      <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Collapsible Full Evidence & Likelihood Ledger */}
+      <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           <div>
             <h2 className="text-[14.5px] font-semibold text-[#16181D]">
               {technicalMode
@@ -511,13 +525,39 @@ export const HistoryView: React.FC = () => {
             </h2>
             <p className="text-[11.5px] text-[#7B8190]">
               {technicalMode
-                ? 'Shows exact log-likelihood updates across M1–M4. Toggle any record off to recompute history and live posteriors.'
-                : 'Click the clock on any study to rewind the model to that date, or click Exclude to test the forecast without it.'}
+                ? 'Exact log-likelihood updates across M1–M4. Exclude any study to recompute history and live posteriors.'
+                : 'Inspect every study, rewind to its publication date, or exclude it to test the forecast without it.'}
             </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setInspectorOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#DCD8CE] bg-[#FAF9F6] px-2.5 py-1.5 text-[11.5px] font-medium text-[#1B4D89] hover:border-[#1B4D89]"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Open Studies Drawer</span>
+            </button>
+            <button
+              onClick={() => setShowFullLedger((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-md border border-[#DCD8CE] bg-[#FFFFFF] px-3 py-1.5 font-mono-sci text-[11px] font-medium text-[#353A44] hover:border-[#1B4D89]/50"
+            >
+              {showFullLedger ? (
+                <>
+                  <span>Hide Table</span>
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </>
+              ) : (
+                <>
+                  <span>Expand 18-Study Table</span>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </>
+              )}
+            </button>
           </div>
         </div>
 
-        <div className="mt-3 overflow-x-auto">
+        {showFullLedger && (
+          <div className="overflow-x-auto border-t border-[#ECE9E1] px-4 pb-4 pt-2">
           <table className="w-full text-left text-[11.5px]">
             <thead>
               <tr className="border-b border-[#E2DFD7] font-mono-sci text-[10px] uppercase text-[#7B8190]">
@@ -651,7 +691,8 @@ export const HistoryView: React.FC = () => {
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

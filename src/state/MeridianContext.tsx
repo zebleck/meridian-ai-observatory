@@ -23,6 +23,7 @@ import {
 export interface MeridianContextValue {
   activeTab: WorkspaceTab;
   setActiveTab: (tab: WorkspaceTab) => void;
+  jumpToSection: (tab: WorkspaceTab) => void;
 
   epistemicQuarter: number;
   setEpistemicQuarter: (q: number) => void;
@@ -106,6 +107,25 @@ function getInitialTabFromUrl(): WorkspaceTab {
 
 export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(getInitialTabFromUrl);
+
+  const jumpToSection = useCallback((tab: WorkspaceTab) => {
+    setActiveTab(tab);
+    const el = document.getElementById(`chapter-${tab}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  // Scroll to deep-linked ?tab=... section once on initial mount
+  useEffect(() => {
+    const initial = getInitialTabFromUrl();
+    if (initial !== 'observatory') {
+      window.setTimeout(() => {
+        const el = document.getElementById(`chapter-${initial}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+  }, []);
   const [epistemicQuarter, setEpistemicQuarter] = useState<number>(2026.95);
   const [compareQuarter, setCompareQuarter] = useState<number | null>(null);
   const [isReplaying, setIsReplaying] = useState<boolean>(false);
@@ -140,11 +160,11 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ) {
         return;
       }
-      if (e.key === '1') setActiveTab('observatory');
-      else if (e.key === '2') setActiveTab('mechanisms');
-      else if (e.key === '3') setActiveTab('disagreement');
-      else if (e.key === '4') setActiveTab('interventions');
-      else if (e.key === '5') setActiveTab('history');
+      if (e.key === '1') jumpToSection('observatory');
+      else if (e.key === '2') jumpToSection('mechanisms');
+      else if (e.key === '3') jumpToSection('disagreement');
+      else if (e.key === '4') jumpToSection('interventions');
+      else if (e.key === '5') jumpToSection('history');
       else if (e.key === 'e' || e.key === 'E') setInspectorOpen((v) => !v);
       else if (e.key === 'q' || e.key === 'Q') setShareQrOpen((v) => !v);
       else if (e.key === 't' || e.key === 'T') setTechnicalMode((v) => !v);
@@ -155,7 +175,7 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [jumpToSection]);
 
   // Epistemic time-machine playback
   useEffect(() => {
@@ -348,6 +368,7 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const value: MeridianContextValue = {
     activeTab,
     setActiveTab,
+    jumpToSection,
     epistemicQuarter,
     setEpistemicQuarter,
     compareQuarter,

@@ -35,7 +35,7 @@ export const EvidenceInspector: React.FC = () => {
     customModelWeights,
     activeResult,
     reweightedCount,
-    setActiveTab,
+    jumpToSection,
     setSelectedNodeId,
     technicalMode,
   } = useMeridian();
@@ -369,7 +369,7 @@ export const EvidenceInspector: React.FC = () => {
                                 key={nid}
                                 onClick={() => {
                                   setSelectedNodeId(nid);
-                                  setActiveTab('mechanisms');
+                                  jumpToSection('mechanisms');
                                 }}
                                 className="rounded border border-[#DCD8CE] bg-[#FAF9F6] px-1.5 py-0.5 font-mono-sci text-[10px] text-[#525866] hover:border-[#1B4D89] hover:text-[#1B4D89]"
                                 title="Inspect this variable in the Causal Mechanisms view"
