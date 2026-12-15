@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --paper: #FAF9F6;
+    --plate: #FFFFFF;
+    --well: #F3F1EC;
+    --hairline: #E2DFD7;
+    --hairline-strong: #CCC7BA;
+    --ink: #16181D;
+    --ink-muted: #525866;
+    --ink-subtle: #7B8190;
+
+    --consensus: #1B4D89;
+    --counterfactual: #0D7A6F;
+    --critical: #C23B2B;
+    --amber: #B86B11;
+    --m1: #B84A27;
+    --m2: #1B4D89;
+    --m3: #2E7D5B;
+    --m4: #6D4C9A;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--paper);
+    color: var(--ink);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-mono-sci {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Precision scientific range slider */
+input[type="range"].sci-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].sci-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #DCD8CE;
+}
+
+input[type="range"].sci-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+  background: #1B4D89;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 3px rgba(22, 24, 29, 0.28);
+  margin-top: -5px;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+input[type="range"].sci-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+input[type="range"].sci-slider.sci-slider-teal::-webkit-slider-thumb {
+  background: #0D7A6F;
+}
+
+input[type="range"].sci-slider.sci-slider-amber::-webkit-slider-thumb {
+  background: #B86B11;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D4D0C6;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B5B0A3;
+}
+
+/* Subtle flow animation for active causal loop edges */
+@keyframes flowDash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.animate-flow-slow {
+  animation: flowDash 2.2s linear infinite;
+}
+
+.animate-flow-fast {
+  animation: flowDash 0.9s linear infinite;
+}
+
+/* Scientific paper grid micro-texture for key canvases */
+.bg-sci-grid {
+  background-image:
+    linear-gradient(to right, rgba(22, 24, 29, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 24, 29, 0.032) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
