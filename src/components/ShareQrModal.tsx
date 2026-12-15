@@ -7,11 +7,11 @@ const LIVE_PAGES_URL = 'https://zebleck.github.io/meridian-ai-observatory/';
 const GITHUB_REPO_URL = 'https://github.com/zebleck/meridian-ai-observatory';
 
 const TAB_LABELS: Record<string, string> = {
-  observatory: 'Observatory',
-  mechanisms: 'Mechanisms',
-  disagreement: 'Disagreement',
-  interventions: 'Interventions',
-  history: 'Epistemic History',
+  observatory: 'Overview',
+  mechanisms: 'How It Works',
+  disagreement: 'Why Experts Disagree',
+  interventions: 'Policy Options',
+  history: 'Track Record',
 };
 
 export const ShareQrModal: React.FC = () => {

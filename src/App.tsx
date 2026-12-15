@@ -39,7 +39,7 @@ const MeridianWorkspace: React.FC = () => {
             </span>
           </div>
           <div className="flex items-center gap-3 font-mono-sci text-[10.5px]">
-            <span>[1–5] Workbenches · [E] Evidence · [Q] Share QR</span>
+            <span>[1–5] Tabs · [T] Math Notation · [E] Studies · [Q] QR</span>
             <button
               onClick={() => setMethodologyOpen(true)}
               className="text-[#1B4D89] hover:underline"

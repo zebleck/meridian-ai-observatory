@@ -3,6 +3,7 @@ import {
   BookOpen,
   GitBranch,
   RotateCcw,
+  Sigma,
   SlidersHorizontal,
   TrendingUp,
 } from 'lucide-react';
@@ -24,6 +25,8 @@ export const MechanismsView: React.FC = () => {
     hasMechanismPerturbations,
     inspectNodeEvidence,
     epistemicQuarter,
+    technicalMode,
+    setTechnicalMode,
   } = useMeridian();
 
   const [pinnedLoop, setPinnedLoop] = useState<FeedbackLoopId | null>(null);
@@ -43,14 +46,12 @@ export const MechanismsView: React.FC = () => {
     [selectedNode.id, epistemicQuarter]
   );
 
-  // Mini live Amdahl's Law saturation curve showing how (1 - alpha) and verification friction cap M_R&D!
   const amdahlCurve = useMemo(() => {
     const alphaEff = Math.max(0.45, Math.min(0.95, 0.72 + mechanisms.alphaDelta));
     const verFric = Math.max(0.03, Math.min(0.48, 0.16 + mechanisms.verificationFrictionDelta));
     const maxAsymptote = 1 / ((1 - alphaEff) * (1 + verFric));
     const pts: Array<{ labor: number; mult: number }> = [];
     for (let i = 0; i <= 24; i++) {
-      // log-spaced AI labor from 0 to 100x
       const labor = Math.pow(10, (i / 24) * 2) - 1;
       const mult = 1 / ((1 - alphaEff) * (1 + verFric) + alphaEff / (1 + labor));
       pts.push({ labor, mult });
@@ -63,19 +64,23 @@ export const MechanismsView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Header + Feedback Loop Pill Ribbon */}
+      {/* Header + 6 Interactive Loop Cards */}
       <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 font-mono-sci text-[10.5px] uppercase tracking-wider text-[#1B4D89]">
               <GitBranch className="h-3.5 w-3.5" />
-              <span>Causal Feedback Architecture &amp; Live Loop Dissector</span>
+              <span>
+                {technicalMode
+                  ? 'Causal Feedback Architecture & Live ODE Dissector'
+                  : 'How It Works · Cause-and-Effect Map'}
+              </span>
             </div>
-            <h1 className="mt-1 font-serif-editorial text-[21px] font-medium text-[#16181D]">
-              How Recursive Self-Improvement Competes Against Physical &amp; Verification Brakes
+            <h1 className="mt-1 font-serif-editorial text-[22px] font-medium text-[#16181D]">
+              Why AI Could Snowball — and What Real-World Limits Push Back
             </h1>
             <p className="mt-0.5 text-[12.5px] text-[#525866]">
-              Click any node to inspect its structural equation and evidence lineage. Hover or pin a feedback loop below to isolate its circuit, then perturb mechanism parameters on the right.
+              Click any box to see how it works and which studies support it. Hover or click any of the 6 feedback loops below to trace its path, or adjust the sliders on the right to test tipping points.
             </p>
           </div>
           {hasMechanismPerturbations && (
@@ -84,12 +89,12 @@ export const MechanismsView: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-md border border-[#1B4D89]/35 bg-[#1B4D89]/10 px-3 py-1.5 font-mono-sci text-[11px] font-semibold text-[#1B4D89] hover:bg-[#1B4D89]/18"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset Perturbations</span>
+              <span>Reset Sliders</span>
             </button>
           )}
         </div>
 
-        {/* 6 Interactive Feedback Loop Chips */}
+        {/* 6 Feedback Loop Chips */}
         <div className="mt-3.5 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
           {FEEDBACK_LOOPS.map((loop) => {
             const isPinned = pinnedLoop === loop.id;
@@ -116,11 +121,11 @@ export const MechanismsView: React.FC = () => {
                     {loop.code}
                   </span>
                   <span className="font-mono-sci text-[9.5px] uppercase text-[#7B8190]">
-                    {loop.type === 'reinforcing' ? 'Reinforcing' : 'Balancing'}
+                    {loop.type === 'reinforcing' ? 'Speeds Up' : 'Slows Down'}
                   </span>
                 </div>
                 <div className="mt-1 text-[11.5px] font-semibold leading-tight text-[#16181D]">
-                  {loop.name}
+                  {technicalMode ? loop.techName : loop.name}
                 </div>
               </button>
             );
@@ -147,7 +152,7 @@ export const MechanismsView: React.FC = () => {
         )}
       </div>
 
-      {/* Main 12-Col Layout: 8 Cols Interactive Causal Graph + 4 Cols Equation & Parameter Perturbation Lab */}
+      {/* Main 12-Col Layout */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <div className="space-y-4 xl:col-span-8">
           <CausalMechanismGraph
@@ -157,24 +162,24 @@ export const MechanismsView: React.FC = () => {
             selectedNodeId={selectedNodeId}
             onSelectNode={setSelectedNodeId}
             highlightedLoopId={activeLoopId}
+            technicalMode={technicalMode}
           />
 
-          {/* Selected Node Equation & Provenance Inspector Plate */}
+          {/* Selected Node Plain-English Explanation (+ Exact Math Equation in Technical Mode) */}
           <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-[#16181D] px-2 py-0.5 font-mono-sci text-[10.5px] font-semibold text-white">
-                    {selectedNode.symbol}
-                  </span>
-                  <h2 className="text-[15px] font-semibold text-[#16181D]">
-                    {selectedNode.label}
+                  {technicalMode && (
+                    <span className="rounded bg-[#16181D] px-2 py-0.5 font-mono-sci text-[10.5px] font-semibold text-white">
+                      {selectedNode.symbol}
+                    </span>
+                  )}
+                  <h2 className="text-[15.5px] font-semibold text-[#16181D]">
+                    {technicalMode ? selectedNode.techLabel : selectedNode.label}
                   </h2>
-                  <span className="rounded-full bg-[#F3F1EC] px-2 py-0.5 font-mono-sci text-[10px] uppercase text-[#525866]">
-                    {selectedNode.category.replace('_', ' ')}
-                  </span>
                 </div>
-                <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#525866]">
+                <p className="mt-1 text-[13px] leading-relaxed text-[#474D59]">
                   {selectedNode.description}
                 </p>
               </div>
@@ -183,45 +188,64 @@ export const MechanismsView: React.FC = () => {
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#1B4D89]/40 bg-[#1B4D89]/8 px-3 py-1.5 text-[12px] font-medium text-[#1B4D89] hover:bg-[#1B4D89]/15"
               >
                 <BookOpen className="h-3.5 w-3.5" />
-                <span>Inspect {nodeEvidenceCount} Evidence Records</span>
+                <span>
+                  See {nodeEvidenceCount} {nodeEvidenceCount === 1 ? 'Study' : 'Studies'}
+                </span>
               </button>
             </div>
 
             <div className="mt-3 rounded-lg border border-[#ECE9E1] bg-[#FAF9F6] px-3.5 py-2.5">
-              <div className="font-mono-sci text-[10px] uppercase tracking-wider text-[#7B8190]">
-                Active Structural Transfer Equation
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono-sci text-[10px] font-semibold uppercase tracking-wider text-[#7B8190]">
+                  {technicalMode ? 'Active Structural Transfer Equation' : 'How the Model Calculates This'}
+                </span>
+                <button
+                  onClick={() => setTechnicalMode(!technicalMode)}
+                  className="inline-flex items-center gap-1 font-mono-sci text-[10px] font-medium text-[#1B4D89] hover:underline"
+                >
+                  <Sigma className="h-3 w-3" />
+                  <span>{technicalMode ? 'Plain English' : 'Show math equation'}</span>
+                </button>
               </div>
-              <div className="mt-1 overflow-x-auto font-mono-sci text-[12.5px] font-medium text-[#16181D]">
-                {selectedNode.equation}
-              </div>
+              {technicalMode ? (
+                <div className="mt-1 overflow-x-auto font-mono-sci text-[12.5px] font-medium text-[#16181D]">
+                  {selectedNode.equation}
+                </div>
+              ) : (
+                <p className="mt-1 text-[12.5px] leading-relaxed text-[#16181D]">
+                  {selectedNode.plainRule}
+                </p>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Right 4 Cols: Direct Structural Perturbation Sliders + Live Amdahl Bottleneck Plot */}
+        {/* Right 4 Cols: Direct Assumption Sliders + Speed-Limit Bottleneck Curve */}
         <div className="space-y-4 xl:col-span-4">
           <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-1.5 text-[12.5px] font-semibold uppercase tracking-wider text-[#525866]">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[#1B4D89]" />
-                <span>Perturb Structural Mechanisms</span>
+                <span>{technicalMode ? 'Perturb Structural Parameters' : 'Test Real-World Assumptions'}</span>
               </h2>
               <span className="font-mono-sci text-[11px] font-semibold text-[#1B4D89]">
-                2030 R_eff = {pt30.rEff.toFixed(2)}
+                2030: {pt30.rEff.toFixed(2)}
               </span>
             </div>
             <p className="mt-1 text-[11.5px] text-[#7B8190]">
-              Directly shift the ODE’s physical and software parameters to test tipping points across all 4 models.
+              Adjust the physical and software forces below to see what tips AI over the 1.0 self-improvement threshold.
             </p>
 
             <div className="mt-3.5 space-y-3.5">
-              {/* 1. Automatable Share alpha */}
+              {/* 1. Automatable Share */}
               <div>
                 <div className="flex justify-between text-[11.5px]">
-                  <span className="font-medium text-[#16181D]">Automatable R&amp;D Share (Δα)</span>
+                  <span className="font-medium text-[#16181D]">
+                    {technicalMode ? 'Automatable R&D Share (Δα)' : 'Share of research AI can automate'}
+                  </span>
                   <span className="font-mono-sci font-semibold text-[#1B4D89]">
                     {mechanisms.alphaDelta >= 0 ? '+' : ''}
-                    {(mechanisms.alphaDelta * 100).toFixed(0)} pp
+                    {(mechanisms.alphaDelta * 100).toFixed(0)} pts
                   </span>
                 </div>
                 <input
@@ -234,18 +258,20 @@ export const MechanismsView: React.FC = () => {
                   className="sci-slider mt-1 w-full"
                 />
                 <div className="flex justify-between font-mono-sci text-[9.5px] text-[#7B8190]">
-                  <span>More physical-bound</span>
-                  <span>More software-automatable</span>
+                  <span>Needs more human work</span>
+                  <span>Mostly automated</span>
                 </div>
               </div>
 
-              {/* 2. Verification / Reward-Hacking Friction */}
+              {/* 2. Verification / Shortcut Tax */}
               <div>
                 <div className="flex justify-between text-[11.5px]">
-                  <span className="font-medium text-[#16181D]">Serial Verification Tax (Δφ)</span>
+                  <span className="font-medium text-[#16181D]">
+                    {technicalMode ? 'Serial Verification Tax (Δφ)' : 'Testing delays & AI shortcut tax'}
+                  </span>
                   <span className="font-mono-sci font-semibold text-[#2E7D5B]">
                     {mechanisms.verificationFrictionDelta >= 0 ? '+' : ''}
-                    {(mechanisms.verificationFrictionDelta * 100).toFixed(0)} pp
+                    {(mechanisms.verificationFrictionDelta * 100).toFixed(0)} pts
                   </span>
                 </div>
                 <input
@@ -260,15 +286,17 @@ export const MechanismsView: React.FC = () => {
                   className="sci-slider mt-1 w-full"
                 />
                 <div className="flex justify-between font-mono-sci text-[9.5px] text-[#7B8190]">
-                  <span>Perfect surrogate evals</span>
-                  <span>High proxy-hack friction</span>
+                  <span>Fast reliable auto-checks</span>
+                  <span>Heavy manual checking</span>
                 </div>
               </div>
 
-              {/* 3. Idea Depletion beta */}
+              {/* 3. Idea Depletion */}
               <div>
                 <div className="flex justify-between text-[11.5px]">
-                  <span className="font-medium text-[#16181D]">Idea Depletion Exponent (Δβ)</span>
+                  <span className="font-medium text-[#16181D]">
+                    {technicalMode ? 'Idea Depletion Exponent (Δβ)' : 'How fast easy ideas run out'}
+                  </span>
                   <span className="font-mono-sci font-semibold text-[#6D4C9A]">
                     {mechanisms.ideaBetaDelta >= 0 ? '+' : ''}
                     {mechanisms.ideaBetaDelta.toFixed(2)}
@@ -286,15 +314,17 @@ export const MechanismsView: React.FC = () => {
                   className="sci-slider mt-1 w-full"
                 />
                 <div className="flex justify-between font-mono-sci text-[9.5px] text-[#7B8190]">
-                  <span>Abundant alg. headroom</span>
-                  <span>Steep diminishing returns</span>
+                  <span>Many breakthroughs left</span>
+                  <span>Harder to find wins</span>
                 </div>
               </div>
 
-              {/* 4. Compute CapEx Multiplier */}
+              {/* 4. Chip & Power Buildout */}
               <div>
                 <div className="flex justify-between text-[11.5px]">
-                  <span className="font-medium text-[#16181D]">Physical Compute CapEx Pace</span>
+                  <span className="font-medium text-[#16181D]">
+                    {technicalMode ? 'Physical Compute CapEx Pace' : 'Chip & datacenter growth speed'}
+                  </span>
                   <span className="font-mono-sci font-semibold text-[#16181D]">
                     {mechanisms.computeGrowthMultiplier.toFixed(2)}×
                   </span>
@@ -312,10 +342,12 @@ export const MechanismsView: React.FC = () => {
                 />
               </div>
 
-              {/* 5. Synthetic RL Efficacy */}
+              {/* 5. Self-Practice Transfer */}
               <div>
                 <div className="flex justify-between text-[11.5px]">
-                  <span className="font-medium text-[#16181D]">Synthetic Self-Play Transfer</span>
+                  <span className="font-medium text-[#16181D]">
+                    {technicalMode ? 'Synthetic Self-Play Transfer' : 'How far self-practice works'}
+                  </span>
                   <span className="font-mono-sci font-semibold text-[#B84A27]">
                     {mechanisms.syntheticRlMultiplier.toFixed(2)}×
                   </span>
@@ -333,13 +365,15 @@ export const MechanismsView: React.FC = () => {
                 />
               </div>
 
-              {/* 6. Alignment Labor Share */}
+              {/* 6. Safety Share */}
               <div>
                 <div className="flex justify-between text-[11.5px]">
-                  <span className="font-medium text-[#16181D]">Frontier Alignment Allocation</span>
+                  <span className="font-medium text-[#16181D]">
+                    {technicalMode ? 'Frontier Alignment Allocation' : 'Share of AI power on safety'}
+                  </span>
                   <span className="font-mono-sci font-semibold text-[#0D7A6F]">
                     {mechanisms.alignmentAllocationPct}%{' '}
-                    <span className="font-normal text-[#7B8190]">(base 12%)</span>
+                    <span className="font-normal text-[#7B8190]">(today 12%)</span>
                   </span>
                 </div>
                 <input
@@ -357,27 +391,28 @@ export const MechanismsView: React.FC = () => {
             </div>
           </div>
 
-          {/* Live Amdahl Bottleneck Micro-Chart */}
+          {/* Live Bottleneck Speed-Limit Curve */}
           <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#525866]">
                 <TrendingUp className="h-3.5 w-3.5 text-[#2E7D5B]" />
-                <span>Amdahl R&amp;D Bottleneck Curve</span>
+                <span>
+                  {technicalMode ? 'Amdahl R&D Bottleneck Curve' : 'Why Bottlenecks Cap AI Speedups'}
+                </span>
               </h3>
               <span className="font-mono-sci text-[11px] font-semibold text-[#2E7D5B]">
-                Ceiling: {amdahlCurve.maxAsymptote.toFixed(1)}×
+                Max: {amdahlCurve.maxAsymptote.toFixed(1)}×
               </span>
             </div>
-            <p className="mt-1 text-[11px] text-[#7B8190]">
-              Shows why scaling AI cognitive labor (1× → 100×) saturates unless serial fraction{' '}
-              <span className="font-mono-sci text-[#16181D]">
-                1−α = {((1 - amdahlCurve.alphaEff) * 100).toFixed(0)}%
-              </span>{' '}
-              and verification tax are compressed.
+            <p className="mt-1 text-[11.5px] leading-snug text-[#525866]">
+              Even 100× more AI coding assistants hit a speed limit if{' '}
+              <strong className="font-mono-sci text-[#16181D]">
+                {((1 - amdahlCurve.alphaEff) * 100).toFixed(0)}%
+              </strong>{' '}
+              of research still waits on physical computer runs and human checks.
             </p>
 
             <svg viewBox="0 0 320 128" className="mt-2 w-full">
-              {/* Grid */}
               {[2, 6, 10, 14].map((v) => {
                 const y = 104 - (Math.min(16, v) / 16) * 88;
                 return (
@@ -390,7 +425,6 @@ export const MechanismsView: React.FC = () => {
                 );
               })}
 
-              {/* Asymptote line */}
               {amdahlCurve.maxAsymptote <= 16 && (
                 <g>
                   <line
@@ -408,12 +442,11 @@ export const MechanismsView: React.FC = () => {
                     textAnchor="end"
                     className="fill-[#C23B2B] font-mono-sci text-[8.5px] font-semibold"
                   >
-                    Amdahl Ceiling ({amdahlCurve.maxAsymptote.toFixed(1)}×)
+                    Speed Limit ({amdahlCurve.maxAsymptote.toFixed(1)}×)
                   </text>
                 </g>
               )}
 
-              {/* Curve */}
               <path
                 d={amdahlCurve.pts
                   .map((p, i) => {
@@ -427,15 +460,14 @@ export const MechanismsView: React.FC = () => {
                 strokeWidth={2.2}
               />
 
-              {/* X labels */}
               <text x={32} y={120} className="fill-[#7B8190] font-mono-sci text-[8.5px]">
-                0× AI Labor
+                Human only
               </text>
               <text x={169} y={120} textAnchor="middle" className="fill-[#7B8190] font-mono-sci text-[8.5px]">
-                10× AI Labor
+                10× AI helpers
               </text>
               <text x={306} y={120} textAnchor="end" className="fill-[#7B8190] font-mono-sci text-[8.5px]">
-                100× AI Labor
+                100× AI helpers
               </text>
             </svg>
           </div>

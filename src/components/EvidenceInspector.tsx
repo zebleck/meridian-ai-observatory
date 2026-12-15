@@ -37,6 +37,7 @@ export const EvidenceInspector: React.FC = () => {
     reweightedCount,
     setActiveTab,
     setSelectedNodeId,
+    technicalMode,
   } = useMeridian();
 
   const [query, setQuery] = useState('');
@@ -102,14 +103,14 @@ export const EvidenceInspector: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h2 className="font-serif-editorial text-[17px] font-semibold text-[#16181D]">
-              Evidence Lineage &amp; Knockout
+              {technicalMode ? 'Evidence Lineage & Knockout' : 'Underlying Studies & Evidence'}
             </h2>
             <span className="rounded bg-[#F3F1EC] px-1.5 py-0.5 font-mono-sci text-[10px] font-semibold text-[#525866]">
-              {visibleEvidence.length} records
+              {visibleEvidence.length} studies
             </span>
           </div>
           <p className="mt-0.5 text-[11.5px] leading-snug text-[#525866]">
-            Toggle any study off or reweight its epistemic credibility to test load-bearing conclusions live.
+            Skeptical of a study? Switch it off or lower its weight to see if the overall forecast still holds up without it.
           </p>
         </div>
         <button
@@ -259,7 +260,7 @@ export const EvidenceInspector: React.FC = () => {
                       ) : (
                         <>
                           <Eye className="h-3 w-3" />
-                          <span>Knock Out</span>
+                          <span>{technicalMode ? 'Knock Out' : 'Exclude'}</span>
                         </>
                       )}
                     </button>
@@ -300,7 +301,11 @@ export const EvidenceInspector: React.FC = () => {
                   {delta && Math.abs(delta.deltaProb2030pp) >= 0.3 && (
                     <div className="mt-1.5 flex items-center justify-between font-mono-sci text-[10.5px]">
                       <span className="text-[#7B8190]">
-                        {isKnockedOut ? 'Currently removed impact:' : 'If knocked out → P(RSI≤2030):'}
+                        {isKnockedOut
+                          ? 'Effect of excluding this study:'
+                          : technicalMode
+                            ? 'If knocked out → P(RSI≤2030):'
+                            : 'If excluded → 2030 odds shift:'}
                       </span>
                       <span
                         className={`font-semibold ${
@@ -308,11 +313,13 @@ export const EvidenceInspector: React.FC = () => {
                         }`}
                       >
                         {delta.deltaProb2030pp > 0 ? '+' : ''}
-                        {delta.deltaProb2030pp.toFixed(1)} pp
-                        <span className="ml-1.5 text-[#7B8190] font-normal">
-                          (M1 {delta.deltaM1Weightpp > 0 ? '+' : ''}
-                          {delta.deltaM1Weightpp.toFixed(1)}pp)
-                        </span>
+                        {delta.deltaProb2030pp.toFixed(1)} {technicalMode ? 'pp' : 'pts'}
+                        {technicalMode && (
+                          <span className="ml-1.5 font-normal text-[#7B8190]">
+                            (M1 {delta.deltaM1Weightpp > 0 ? '+' : ''}
+                            {delta.deltaM1Weightpp.toFixed(1)}pp)
+                          </span>
+                        )}
                       </span>
                     </div>
                   )}
@@ -320,7 +327,7 @@ export const EvidenceInspector: React.FC = () => {
                   {/* Credibility Weight Slider */}
                   <div className="mt-2 flex items-center gap-2.5">
                     <span className="w-24 text-[10.5px] font-medium text-[#7B8190]">
-                      Epistemic wt:
+                      {technicalMode ? 'Epistemic wt:' : 'Trust weight:'}
                     </span>
                     <input
                       type="range"

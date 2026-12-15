@@ -33,6 +33,7 @@ export const InterventionsView: React.FC = () => {
     activeResult,
     hasActiveInterventions,
     activeInterventionCount,
+    technicalMode,
   } = useMeridian();
 
   const [chartObs, setChartObs] = useState<ObservableKey>('controlMargin');
@@ -116,13 +117,17 @@ export const InterventionsView: React.FC = () => {
           <div className="max-w-3xl">
             <div className="flex items-center gap-2 font-mono-sci text-[10.5px] uppercase tracking-wider text-[#0D7A6F]">
               <FlaskConical className="h-3.5 w-3.5" />
-              <span>Counterfactual Intervention &amp; Policy Tradeoff Laboratory</span>
+              <span>
+                {technicalMode
+                  ? 'Counterfactual Intervention & Policy Tradeoff Laboratory'
+                  : 'Policy Options · Real-World Levers & Honest Tradeoffs'}
+              </span>
             </div>
-            <h1 className="mt-1 font-serif-editorial text-[21px] font-medium text-[#16181D]">
-              Simulate Technical Safety &amp; Governance Responses Under Realistic Leakage
+            <h1 className="mt-1 font-serif-editorial text-[22px] font-medium text-[#16181D]">
+              What Can Governments &amp; Labs Actually Do — and What Does It Cost?
             </h1>
             <p className="mt-0.5 text-[12.5px] text-[#525866]">
-              Combine interventions below, tune implementation onset and global compliance leakage, and evaluate robustness across all four competing AI models.
+              Combine technical safety and governance options below, adjust when they start and how many actors evade them, and test whether your plan holds up no matter which expert view is right.
             </p>
           </div>
 
@@ -135,25 +140,25 @@ export const InterventionsView: React.FC = () => {
                   : 'border-[#DCD8CE] bg-[#FAF9F6] text-[#525866] hover:text-[#16181D]'
               }`}
             >
-              Baseline
+              No New Policy
             </button>
             <button
               onClick={() => applyInterventionPreset('alignment_first')}
               className="rounded-md border border-[#0D7A6F]/35 bg-[#0D7A6F]/10 px-2.5 py-1.5 text-[11.5px] font-medium text-[#0D7A6F] hover:bg-[#0D7A6F]/18"
             >
-              Alignment Surge
+              Safety Surge
             </button>
             <button
               onClick={() => applyInterventionPreset('treaty_brake')}
               className="rounded-md border border-[#B86B11]/35 bg-[#FDF7EC] px-2.5 py-1.5 text-[11.5px] font-medium text-[#8E5108] hover:bg-[#B86B11]/15"
             >
-              Eval-Gated Treaty
+              Pause Treaty
             </button>
             <button
               onClick={() => applyInterventionPreset('comprehensive')}
               className="rounded-md border border-[#1B4D89]/35 bg-[#1B4D89]/10 px-2.5 py-1.5 text-[11.5px] font-medium text-[#1B4D89] hover:bg-[#1B4D89]/18"
             >
-              Defense-in-Depth
+              Full Package
             </button>
             {hasActiveInterventions && (
               <button
@@ -171,28 +176,28 @@ export const InterventionsView: React.FC = () => {
         <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[#ECE9E1] pt-3.5 md:grid-cols-4">
           {[
             {
-              label: 'P(RSI ≤ 2030)',
+              label: technicalMode ? 'P(RSI ≤ 2030)' : '2030 Runaway Odds',
               base: `${(baselineResult.probRsiBy2030.p50 * 100).toFixed(0)}%`,
               act: `${(activeResult.probRsiBy2030.p50 * 100).toFixed(0)}%`,
-              delta: `${dP30 >= 0 ? '+' : ''}${dP30.toFixed(1)} pp`,
+              delta: `${dP30 >= 0 ? '+' : ''}${dP30.toFixed(1)} pts`,
               good: dP30 <= -1,
             },
             {
-              label: 'Control Margin (2029)',
+              label: technicalMode ? 'Control Margin (2029)' : 'Safety vs. Speed (2029)',
               base: `${baselineResult.controlMargin2029 >= 0 ? '+' : ''}${baselineResult.controlMargin2029.toFixed(2)}`,
               act: `${activeResult.controlMargin2029 >= 0 ? '+' : ''}${activeResult.controlMargin2029.toFixed(2)}`,
               delta: `${dCtrl >= 0 ? '+' : ''}${dCtrl.toFixed(2)}`,
               good: dCtrl >= 0.08,
             },
             {
-              label: 'Science Uplift (2032)',
+              label: 'Science Pace (2032)',
               base: `${baselineResult.scientificUplift2032.toFixed(2)}×`,
               act: `${activeResult.scientificUplift2032.toFixed(2)}×`,
               delta: `${dSci >= 0 ? '+' : ''}${dSci.toFixed(2)}×`,
               good: dSci >= -0.05,
             },
             {
-              label: 'Dual-Use Risk (2030)',
+              label: 'Cyber & Bio Risk (2030)',
               base: `${baselineResult.dualUseRisk2030.toFixed(0)}/100`,
               act: `${activeResult.dualUseRisk2030.toFixed(0)}/100`,
               delta: `${dDual >= 0 ? '+' : ''}${dDual.toFixed(1)}`,
@@ -313,7 +318,7 @@ export const InterventionsView: React.FC = () => {
                   <div className="mt-3 grid grid-cols-3 gap-3 border-t border-[#ECE9E1] pt-2.5">
                     <div>
                       <div className="flex justify-between font-mono-sci text-[10px]">
-                        <span className="text-[#7B8190]">Intensity</span>
+                        <span className="text-[#7B8190]">Strength</span>
                         <span className="font-semibold text-[#0D7A6F]">{st.intensity}%</span>
                       </div>
                       <input
@@ -331,7 +336,7 @@ export const InterventionsView: React.FC = () => {
 
                     <div>
                       <div className="flex justify-between font-mono-sci text-[10px]">
-                        <span className="text-[#7B8190]">Onset</span>
+                        <span className="text-[#7B8190]">Starts</span>
                         <span className="font-semibold text-[#16181D]">
                           {st.onsetYear.toFixed(1)}
                         </span>
@@ -351,7 +356,9 @@ export const InterventionsView: React.FC = () => {
 
                     <div>
                       <div className="flex justify-between font-mono-sci text-[10px]">
-                        <span className="text-[#7B8190]">Leakage</span>
+                        <span className="text-[#7B8190]">
+                          {technicalMode ? 'Leakage' : 'Evasion'}
+                        </span>
                         <span className="font-semibold text-[#B86B11]">{st.leakage}%</span>
                       </div>
                       <input
@@ -419,6 +426,7 @@ export const InterventionsView: React.FC = () => {
                 hasCounterfactual={hasActiveInterventions}
                 showModels={false}
                 showBands={true}
+                technicalMode={technicalMode}
                 height={295}
               />
             </div>
@@ -429,10 +437,12 @@ export const InterventionsView: React.FC = () => {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <h2 className="text-[14px] font-semibold text-[#16181D]">
-                  Multi-Objective Pareto Tradeoff Space (Safety Margin vs. Scientific Output)
+                  {technicalMode
+                    ? 'Multi-Objective Pareto Tradeoff Space (Safety Margin vs. Scientific Output)'
+                    : 'Safety vs. Scientific Progress: The Real Tradeoff Map'}
                 </h2>
-                <p className="text-[11px] text-[#7B8190]">
-                  Upper-right quadrant is Pareto-ideal: positive Oversight Surplus (Δ_ctrl &gt; 0) with high 2032 Scientific Discovery Velocity
+                <p className="text-[11.5px] text-[#7B8190]">
+                  Further right = safety audits keep ahead of AI speed · Higher up = faster medical &amp; scientific breakthroughs
                 </p>
               </div>
             </div>
@@ -646,10 +656,14 @@ export const InterventionsView: React.FC = () => {
               <div>
                 <h2 className="flex items-center gap-1.5 text-[14px] font-semibold text-[#16181D]">
                   <ShieldCheck className="h-4 w-4 text-[#0D7A6F]" />
-                  <span>Cross-Model Robustness Matrix (Minimax Decision Test)</span>
+                  <span>
+                    {technicalMode
+                      ? 'Cross-Model Robustness Matrix (Minimax Decision Test)'
+                      : 'Stress Test: Does Your Plan Work No Matter Which Expert Is Right?'}
+                  </span>
                 </h2>
-                <p className="text-[11px] text-[#7B8190]">
-                  Evaluates whether your active policy bundle holds up if any single competing model (M1–M4) turns out to be reality.
+                <p className="text-[11.5px] text-[#7B8190]">
+                  Tests your active policy package separately against each of the four competing views.
                 </p>
               </div>
             </div>
@@ -659,11 +673,11 @@ export const InterventionsView: React.FC = () => {
                 <thead>
                   <tr className="border-b border-[#E2DFD7] font-mono-sci text-[10px] uppercase text-[#7B8190]">
                     <th className="py-2 pr-2">If Reality Matches…</th>
-                    <th className="px-2 py-2">P(RSI≤2030)</th>
-                    <th className="px-2 py-2">2029 Δ_ctrl</th>
-                    <th className="px-2 py-2">Dual-Use 2030</th>
-                    <th className="px-2 py-2">Sci. Uplift 2032</th>
-                    <th className="py-2 pl-2 text-right">Robustness Verdict</th>
+                    <th className="px-2 py-2">{technicalMode ? 'P(RSI≤2030)' : '2030 Odds'}</th>
+                    <th className="px-2 py-2">{technicalMode ? '2029 Δ_ctrl' : 'Safety Gap'}</th>
+                    <th className="px-2 py-2">Misuse Risk</th>
+                    <th className="px-2 py-2">Science 2032</th>
+                    <th className="py-2 pl-2 text-right">Result</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F0EDE6] font-mono-sci">

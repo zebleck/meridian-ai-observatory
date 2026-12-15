@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertCircle,
   BookOpen,
   RotateCcw,
   Scale,
@@ -14,19 +13,22 @@ import { useMeridian } from '../state/MeridianContext';
 const WEIGHT_PRESETS: Array<{
   id: string;
   label: string;
+  techLabel: string;
   desc: string;
   weights: Record<ModelId, number> | null;
 }> = [
   {
     id: 'bayesian',
-    label: 'Empirical Bayesian',
-    desc: 'Evidence-updated posterior weights',
+    label: 'Evidence-Weighted',
+    techLabel: 'Empirical Bayesian',
+    desc: 'Weights set automatically by how well each view fits studies so far',
     weights: null,
   },
   {
     id: 'scaling',
-    label: 'Software-Takeoff Prior',
-    desc: 'Heavy weight on M1 & M4',
+    label: 'Software Snowball Lens',
+    techLabel: 'Software-Takeoff Prior',
+    desc: 'Higher weight on fast software self-improvement',
     weights: {
       m1_scaling_loop: 0.55,
       m2_consensus_hybrid: 0.22,
@@ -36,8 +38,9 @@ const WEIGHT_PRESETS: Array<{
   },
   {
     id: 'hardware',
-    label: 'Physical-Bottleneck Prior',
-    desc: 'Heavy weight on M3 & M2',
+    label: 'Real-World Limits Lens',
+    techLabel: 'Physical-Bottleneck Prior',
+    desc: 'Higher weight on chip, power, and testing bottlenecks',
     weights: {
       m1_scaling_loop: 0.06,
       m2_consensus_hybrid: 0.34,
@@ -47,8 +50,9 @@ const WEIGHT_PRESETS: Array<{
   },
   {
     id: 'bimodal',
-    label: 'Paradigm-Shift Focus',
-    desc: 'High structural discontinuity weight',
+    label: 'Sudden Leaps Lens',
+    techLabel: 'Paradigm-Shift Focus',
+    desc: 'Higher weight on unpredictable architectural breakthroughs',
     weights: {
       m1_scaling_loop: 0.18,
       m2_consensus_hybrid: 0.22,
@@ -64,10 +68,10 @@ export const DisagreementView: React.FC = () => {
     customModelWeights,
     setCustomModelWeights,
     inspectEvidenceItem,
-    inspectNodeEvidence,
     updateMechanisms,
     resetMechanisms,
     setActiveTab,
+    technicalMode,
   } = useMeridian();
 
   const [selectedModels, setSelectedModels] = useState<ModelId[]>([
@@ -99,7 +103,6 @@ export const DisagreementView: React.FC = () => {
   const meta = OBSERVABLES[obsKey];
   const [yMin, yMax] = meta.domain;
 
-  // Overlaid multi-model divergence SVG geometry
   const chartW = 680;
   const chartH = 300;
   const pad = { top: 20, right: 20, bottom: 32, left: 52 };
@@ -112,7 +115,6 @@ export const DisagreementView: React.FC = () => {
     return pad.top + innerH - ((c - yMin) / (yMax - yMin)) * innerH;
   };
 
-  // Compute smooth 2030 Gaussian-kernel density curves for each model on R_eff
   const densityCurves = useMemo(() => {
     const idx2030 = activeResult.ensembleQuantiles.rEff.findIndex(
       (p) => Math.abs(p.year - 2030.75) < 0.01
@@ -131,7 +133,6 @@ export const DisagreementView: React.FC = () => {
       const mu = q.p50;
       const sigma = Math.max(0.075, (q.p90 - q.p10) / 2.56);
       const pts = xs.map((x) => {
-        // M4 exhibits slight bimodal skew
         const g =
           mId === 'm4_paradigm_shift'
             ? 0.55 * Math.exp(-0.5 * Math.pow((x - (mu - 0.16)) / (sigma * 0.72), 2)) +
@@ -144,7 +145,6 @@ export const DisagreementView: React.FC = () => {
       perModel[mId] = pts;
     }
 
-    // Ensemble mixture sum
     const ensemble = xs.map((x, i) => {
       const y = MODEL_ORDER.reduce((acc, m) => acc + perModel[m][i].y, 0);
       if (y > maxY) maxY = y;
@@ -160,26 +160,29 @@ export const DisagreementView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Header + Epistemic Perspective Presets */}
+      {/* Header + Perspective Presets */}
       <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
             <div className="flex items-center gap-2 font-mono-sci text-[10.5px] uppercase tracking-wider text-[#1B4D89]">
               <Scale className="h-3.5 w-3.5" />
-              <span>Model Divergence &amp; Structural Crux Decomposition</span>
+              <span>
+                {technicalMode
+                  ? 'Model Divergence & Structural Crux Decomposition'
+                  : 'Why Experts Disagree · Four Serious Competing Views'}
+              </span>
               <span className="rounded bg-[#B86B11]/12 px-1.5 py-0.5 font-semibold text-[#8E5108]">
-                Disagreement Index: {activeResult.disagreementIndex.toFixed(0)}/100
+                Disagreement: {activeResult.disagreementIndex.toFixed(0)}/100
               </span>
             </div>
-            <h1 className="mt-1 font-serif-editorial text-[21px] font-medium text-[#16181D]">
-              Four Competing Scientific Paradigms — and the Exact Experiments That Resolve Them
+            <h1 className="mt-1 font-serif-editorial text-[22px] font-medium text-[#16181D]">
+              Why Smart Scientists Looking at the Same Data Reach Different Conclusions
             </h1>
-            <p className="mt-0.5 text-[12.5px] text-[#525866]">
-              Even given identical 2026 telemetry, leading theories diverge sharply on whether AI crosses <span className="font-mono-sci">R_eff = 1.0</span> before 2030. Inspect each model’s falsification test, mix prior weights below, or trace variance back to testable cruxes.
+            <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#525866]">
+              All four views below agree on what AI can do today — they disagree on whether real-world limits will hold back future software loops. Adjust the sliders to test your own skepticism, or scroll down to the five real-world tests that would settle the debate.
             </p>
           </div>
 
-          {/* Epistemic Perspective Presets */}
           <div className="flex flex-wrap items-center gap-1.5">
             {WEIGHT_PRESETS.map((p) => {
               const isSelected =
@@ -200,7 +203,9 @@ export const DisagreementView: React.FC = () => {
                   }`}
                   title={p.desc}
                 >
-                  <div className="text-[11px] font-semibold">{p.label}</div>
+                  <div className="text-[11px] font-semibold">
+                    {technicalMode ? p.techLabel : p.label}
+                  </div>
                 </button>
               );
             })}
@@ -208,7 +213,7 @@ export const DisagreementView: React.FC = () => {
         </div>
       </div>
 
-      {/* 4 Competing Paradigm Cards with Live Interactive Weight Sliders */}
+      {/* 4 Competing Views Cards */}
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-4">
         {MODEL_ORDER.map((mId) => {
           const spec = MODELS[mId];
@@ -218,27 +223,31 @@ export const DisagreementView: React.FC = () => {
             <div
               key={mId}
               className={`flex flex-col justify-between rounded-xl border bg-[#FFFFFF] p-4 transition-all ${
-                isVisible ? 'border-[#DCD8CE] shadow-[0_1px_3px_rgba(22,24,29,0.04)]' : 'border-[#ECE9E1] opacity-60'
+                isVisible
+                  ? 'border-[#DCD8CE] shadow-[0_1px_3px_rgba(22,24,29,0.04)]'
+                  : 'border-[#ECE9E1] opacity-60'
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <button
                     onClick={() => toggleModelVisibility(mId)}
-                    className="flex items-center gap-2 text-left"
-                    title="Toggle this model on the divergence plot below"
+                    className="flex items-start gap-2 text-left"
+                    title="Click to show or hide this view on the chart below"
                   >
                     <span
-                      className="rounded px-1.5 py-0.5 font-mono-sci text-[11px] font-semibold text-white"
+                      className="mt-0.5 rounded px-1.5 py-0.5 font-mono-sci text-[10.5px] font-semibold text-white"
                       style={{ backgroundColor: spec.color }}
                     >
                       {spec.code}
                     </span>
                     <div>
-                      <h2 className="text-[13.5px] font-semibold leading-tight text-[#16181D]">
-                        {spec.name}
+                      <h2 className="text-[13.5px] font-semibold leading-snug text-[#16181D]">
+                        {technicalMode ? spec.techName : spec.name}
                       </h2>
-                      <div className="text-[10.5px] text-[#7B8190]">{spec.school}</div>
+                      <div className="mt-0.5 text-[11px] leading-snug text-[#7B8190]">
+                        {technicalMode ? spec.techSchool : spec.school}
+                      </div>
                     </div>
                   </button>
                   <span
@@ -249,41 +258,55 @@ export const DisagreementView: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Key Model Quantitative Predictions */}
+                {/* Key Quantitative Predictions */}
                 <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-lg bg-[#FAF9F6] p-2 font-mono-sci text-[10.5px]">
                   <div>
-                    <div className="text-[9px] uppercase text-[#7B8190]">P(RSI≤30)</div>
+                    <div className="text-[9px] uppercase text-[#7B8190]">
+                      {technicalMode ? 'P(RSI≤30)' : '2030 Odds'}
+                    </div>
                     <div className="text-[12.5px] font-semibold text-[#16181D]">
                       {(run.probRsiBy2030 * 100).toFixed(0)}%
                     </div>
                   </div>
                   <div>
-                    <div className="text-[9px] uppercase text-[#7B8190]">2030 R_eff</div>
+                    <div className="text-[9px] uppercase text-[#7B8190]">
+                      {technicalMode ? '2030 R_eff' : '2030 Score'}
+                    </div>
                     <div className="text-[12.5px] font-semibold text-[#16181D]">
                       {run.rEff2030.toFixed(2)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[9px] uppercase text-[#7B8190]">Crosses 1.0</div>
+                    <div className="text-[9px] uppercase text-[#7B8190]">
+                      {technicalMode ? 'Crosses 1.0' : 'Tipping Yr'}
+                    </div>
                     <div className="text-[12px] font-semibold text-[#16181D]">
-                      {run.medianRsiCrossingYear ? run.medianRsiCrossingYear.toFixed(1) : '>2036'}
+                      {run.medianRsiCrossingYear ? run.medianRsiCrossingYear.toFixed(1) : 'After 2036'}
                     </div>
                   </div>
                 </div>
 
-                <p className="mt-2.5 text-[11.5px] leading-relaxed text-[#353A44]">{spec.thesis}</p>
-                <p className="mt-2 border-t border-[#F0EDE6] pt-2 text-[11px] leading-relaxed text-[#7B8190]">
-                  <strong className="text-[#525866]">Falsified if: </strong>
+                <p className="mt-2.5 text-[12px] leading-relaxed text-[#353A44]">{spec.thesis}</p>
+                <p className="mt-2 border-t border-[#F0EDE6] pt-2 text-[11.5px] leading-relaxed text-[#525866]">
+                  <strong className="text-[#16181D]">
+                    {technicalMode ? 'Falsified if: ' : 'What would prove this wrong: '}
+                  </strong>
                   {spec.keyVulnerability}
                 </p>
               </div>
 
-              {/* Interactive Custom Weight Mixer Slider */}
+              {/* Weight Slider */}
               <div className="mt-3 border-t border-[#ECE9E1] pt-2.5">
                 <div className="flex items-center justify-between text-[10.5px]">
                   <span className="flex items-center gap-1 text-[#7B8190]">
                     <Sliders className="h-3 w-3" />
-                    <span>{customModelWeights ? 'Custom Weight' : 'Bayesian Weight'}</span>
+                    <span>
+                      {customModelWeights
+                        ? 'Your custom share'
+                        : technicalMode
+                          ? 'Bayesian Weight'
+                          : 'Evidence-based share'}
+                    </span>
                   </span>
                   <span className="font-mono-sci font-semibold text-[#525866]">
                     {(run.weight * 100).toFixed(1)}%
@@ -304,20 +327,19 @@ export const DisagreementView: React.FC = () => {
         })}
       </div>
 
-      {/* Main Divergence Visualization Row: Overlaid Envelopes + 2030 Probability Density Ridgeline */}
+      {/* Main Divergence Charts Row */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left 7 Cols: Overlaid Model Envelopes */}
         <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)] lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE9E1] pb-2.5">
             <div>
               <h2 className="text-[14px] font-semibold text-[#16181D]">
-                Competing Model Trajectory Envelopes (2024–2036)
+                Where the Four Views Split Apart (2024–2036)
               </h2>
-              <p className="text-[11px] text-[#7B8190]">
-                Shaded bands show each school’s internal 50% IQR; bold curves show model medians
+              <p className="text-[11.5px] text-[#7B8190]">
+                Bold lines show each view’s central path; shaded bands show its internal uncertainty
               </p>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               {(['rEff', 'controlMargin', 'capabilityIndex', 'aiRdMultiplier'] as ObservableKey[]).map(
                 (k) => (
                   <button
@@ -337,7 +359,6 @@ export const DisagreementView: React.FC = () => {
           </div>
 
           <svg viewBox={`0 0 ${chartW} ${chartH}`} className="mt-2 w-full">
-            {/* Horizontal grid */}
             {[0, 0.25, 0.5, 0.75, 1].map((f, i) => {
               const v = yMin + (yMax - yMin) * f;
               const y = yScale(v);
@@ -351,7 +372,6 @@ export const DisagreementView: React.FC = () => {
               );
             })}
 
-            {/* Year ticks */}
             {[2024, 2026, 2028, 2030, 2032, 2034, 2036].map((yr) => (
               <g key={yr}>
                 <line x1={xScale(yr)} x2={xScale(yr)} y1={pad.top} y2={pad.top + innerH} stroke="#F5F3EE" />
@@ -361,40 +381,41 @@ export const DisagreementView: React.FC = () => {
               </g>
             ))}
 
-            {/* Threshold line */}
-            {meta.threshold && (
-              <g>
-                <line
-                  x1={pad.left}
-                  x2={pad.left + innerW}
-                  y1={yScale(meta.threshold.value)}
-                  y2={yScale(meta.threshold.value)}
-                  stroke={meta.threshold.color}
-                  strokeDasharray="4 4"
-                  strokeWidth={1.2}
-                />
-                <rect
-                  x={pad.left + 6}
-                  y={yScale(meta.threshold.value) - 16}
-                  width={meta.threshold.label.length * 5.6 + 10}
-                  height={14}
-                  rx={3}
-                  fill="#FFFFFF"
-                  fillOpacity={0.88}
-                />
-                <text
-                  x={pad.left + 11}
-                  y={yScale(meta.threshold.value) - 5.5}
-                  textAnchor="start"
-                  fill={meta.threshold.color}
-                  className="font-mono-sci text-[9px] font-semibold"
-                >
-                  {meta.threshold.label}
-                </text>
-              </g>
-            )}
+            {meta.threshold && (() => {
+              const threshText = technicalMode ? meta.threshold.techLabel : meta.threshold.label;
+              return (
+                <g>
+                  <line
+                    x1={pad.left}
+                    x2={pad.left + innerW}
+                    y1={yScale(meta.threshold.value)}
+                    y2={yScale(meta.threshold.value)}
+                    stroke={meta.threshold.color}
+                    strokeDasharray="4 4"
+                    strokeWidth={1.2}
+                  />
+                  <rect
+                    x={pad.left + 6}
+                    y={yScale(meta.threshold.value) - 16}
+                    width={threshText.length * 5.6 + 10}
+                    height={14}
+                    rx={3}
+                    fill="#FFFFFF"
+                    fillOpacity={0.88}
+                  />
+                  <text
+                    x={pad.left + 11}
+                    y={yScale(meta.threshold.value) - 5.5}
+                    textAnchor="start"
+                    fill={meta.threshold.color}
+                    className="font-mono-sci text-[9px] font-semibold"
+                  >
+                    {threshText}
+                  </text>
+                </g>
+              );
+            })()}
 
-            {/* Selected Model Bands + Medians with de-collided right-hand labels */}
             {(() => {
               const items = selectedModels.map((mId) => {
                 const spec = MODELS[mId];
@@ -446,21 +467,22 @@ export const DisagreementView: React.FC = () => {
               });
             })()}
 
-            {/* Axis lines */}
             <line x1={pad.left} x2={pad.left + innerW} y1={pad.top + innerH} y2={pad.top + innerH} stroke="#CCC7BA" />
             <line x1={pad.left} x2={pad.left} y1={pad.top} y2={pad.top + innerH} stroke="#CCC7BA" />
           </svg>
         </div>
 
-        {/* Right 5 Cols: 2030 Posterior Density Mixture (Bimodal Structure) */}
+        {/* Right 5 Cols: Combined 2030 Outcome Spread */}
         <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)] lg:col-span-5">
           <div className="flex items-start justify-between gap-2 border-b border-[#ECE9E1] pb-2.5">
             <div>
               <h2 className="text-[14px] font-semibold text-[#16181D]">
-                2030 R_eff Posterior Density Mixture
+                {technicalMode
+                  ? '2030 R_eff Posterior Density Mixture'
+                  : 'Range of Possible 2030 Outcomes'}
               </h2>
-              <p className="text-[11px] text-[#7B8190]">
-                Weighted probability density showing multi-modal split around supercritical R_eff = 1.0
+              <p className="text-[11.5px] text-[#7B8190]">
+                Higher peaks mean more likely outcomes. Notice the split across the 1.0 tipping point.
               </p>
             </div>
             {customModelWeights && (
@@ -469,7 +491,7 @@ export const DisagreementView: React.FC = () => {
                 className="inline-flex items-center gap-1 rounded border border-[#1B4D89]/35 bg-[#1B4D89]/10 px-2 py-0.5 font-mono-sci text-[10px] font-semibold text-[#1B4D89]"
               >
                 <RotateCcw className="h-3 w-3" />
-                Reset BMA
+                Reset
               </button>
             )}
           </div>
@@ -500,7 +522,6 @@ export const DisagreementView: React.FC = () => {
 
               return (
                 <g>
-                  {/* Supercritical zone tint right of 1.0 */}
                   <rect
                     x={dx(1.0)}
                     y={pT}
@@ -523,13 +544,11 @@ export const DisagreementView: React.FC = () => {
                     y={pT + 12}
                     className="fill-[#C23B2B] font-mono-sci text-[9.5px] font-semibold"
                   >
-                    Supercritical ≥ 1.0 ({(activeResult.probRsiBy2030.p50 * 100).toFixed(0)}% mass)
+                    Runaway ≥ 1.0 ({(activeResult.probRsiBy2030.p50 * 100).toFixed(0)}% chance)
                   </text>
 
-                  {/* Ensemble Mixture Fill */}
                   <path d={ensArea} fill="#1B4D89" fillOpacity={0.08} />
 
-                  {/* Individual weighted model sub-densities */}
                   {MODEL_ORDER.map((mId) => {
                     const spec = MODELS[mId];
                     const pts = densityCurves.perModel[mId];
@@ -548,10 +567,8 @@ export const DisagreementView: React.FC = () => {
                     );
                   })}
 
-                  {/* Ensemble Envelope Outline */}
                   <path d={ensLine} fill="none" stroke="#16181D" strokeWidth={2.2} />
 
-                  {/* X axis */}
                   <line x1={pL} x2={pL + iW} y1={pT + iH} y2={pT + iH} stroke="#CCC7BA" />
                   {[0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75].map((tick) => (
                     <g key={tick}>
@@ -572,7 +589,9 @@ export const DisagreementView: React.FC = () => {
                     textAnchor="middle"
                     className="fill-[#7B8190] font-mono-sci text-[9.5px]"
                   >
-                    Projected 2030 Loop Gain R_eff
+                    {technicalMode
+                      ? 'Projected 2030 Loop Gain R_eff'
+                      : 'Projected 2030 Self-Improvement Momentum (1.0 = Tipping Point)'}
                   </text>
                 </g>
               );
@@ -580,30 +599,34 @@ export const DisagreementView: React.FC = () => {
           </svg>
 
           <div className="mt-1 flex items-center justify-between border-t border-[#F0EDE6] pt-2 font-mono-sci text-[10.5px] text-[#525866]">
-            <span>Ensemble 2030 p50: {activeResult.ensembleQuantiles.rEff[idx2030]?.p50.toFixed(2)}</span>
             <span>
-              p10–p90: {activeResult.ensembleQuantiles.rEff[idx2030]?.p10.toFixed(2)}–
+              Central estimate: {activeResult.ensembleQuantiles.rEff[idx2030]?.p50.toFixed(2)}
+            </span>
+            <span>
+              Likely range: {activeResult.ensembleQuantiles.rEff[idx2030]?.p10.toFixed(2)}–
               {activeResult.ensembleQuantiles.rEff[idx2030]?.p90.toFixed(2)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Variance Decomposition & Top 5 Decisive Empirical Cruxes */}
+      {/* 5 Real-World Questions That Settle the Debate */}
       <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-5 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="flex items-center gap-2 text-[15px] font-semibold text-[#16181D]">
-              <Sparkles className="h-4 w-4 text-[#B86B11]" />
-              <span>Disagreement Variance Attribution &amp; Decisive Experiments</span>
-            </h2>
-            <p className="mt-0.5 text-[12.5px] text-[#525866]">
-              Structural sensitivity decomposition of cross-model variance in 2030 <span className="font-mono-sci">R_eff</span>. Nearly two-thirds of disagreement collapses into just two empirically measurable parameters.
-            </p>
-          </div>
+        <div>
+          <h2 className="flex items-center gap-2 text-[15.5px] font-semibold text-[#16181D]">
+            <Sparkles className="h-4 w-4 text-[#B86B11]" />
+            <span>
+              {technicalMode
+                ? 'Disagreement Variance Attribution & Decisive Experiments'
+                : 'What Drives the Disagreement — and Which 5 Real-World Tests Would Settle It'}
+            </span>
+          </h2>
+          <p className="mt-0.5 text-[12.5px] text-[#525866]">
+            Nearly two-thirds of the gap between optimistic and skeptical models comes down to just two testable real-world questions.
+          </p>
         </div>
 
-        {/* Stacked Variance Share Bar */}
+        {/* Stacked Share Bar */}
         <div className="mt-4">
           <div className="flex h-7 w-full overflow-hidden rounded-lg border border-[#DCD8CE]">
             {DECISIVE_CRUXES.map((c, idx) => {
@@ -612,8 +635,8 @@ export const DisagreementView: React.FC = () => {
                 <div
                   key={c.id}
                   style={{ width: `${c.varianceSharePct}%`, backgroundColor: colors[idx] }}
-                  className="flex items-center justify-center overflow-hidden px-1 font-mono-sci text-[10.5px] font-semibold text-white transition-opacity hover:opacity-90"
-                  title={`${c.title}: ${c.varianceSharePct}% of model disagreement`}
+                  className="flex items-center justify-center overflow-hidden px-1 font-mono-sci text-[10.5px] font-semibold text-white"
+                  title={`${c.title}: ${c.varianceSharePct}% of total disagreement`}
                 >
                   {c.varianceSharePct >= 11 ? `${c.varianceSharePct}%` : ''}
                 </div>
@@ -627,7 +650,7 @@ export const DisagreementView: React.FC = () => {
                 <span key={c.id} className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-xs" style={{ backgroundColor: colors[idx] }} />
                   <span>
-                    {c.parameterName.split('(')[0].trim()}{' '}
+                    {c.parameterName}{' '}
                     <strong className="font-mono-sci text-[#16181D]">{c.varianceSharePct}%</strong>
                   </span>
                 </span>
@@ -636,7 +659,7 @@ export const DisagreementView: React.FC = () => {
           </div>
         </div>
 
-        {/* 5 Actionable Crux Cards */}
+        {/* 5 Actionable Question Cards */}
         <div className="mt-4 space-y-3">
           {DECISIVE_CRUXES.map((crux, idx) => (
             <div
@@ -647,9 +670,9 @@ export const DisagreementView: React.FC = () => {
                 <div className="max-w-3xl">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded bg-[#16181D] px-1.5 py-0.5 font-mono-sci text-[10px] font-semibold text-white">
-                      CRUX #{idx + 1} · {crux.varianceSharePct}% VARIANCE
+                      QUESTION #{idx + 1} · {crux.varianceSharePct}% OF DEBATE
                     </span>
-                    <h3 className="text-[13.5px] font-semibold text-[#16181D]">{crux.title}</h3>
+                    <h3 className="text-[14px] font-semibold text-[#16181D]">{crux.title}</h3>
                   </div>
                   <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#353A44]">
                     {crux.question}
@@ -684,9 +707,8 @@ export const DisagreementView: React.FC = () => {
                       setActiveTab('mechanisms');
                     }}
                     className="rounded border border-[#1B4D89]/35 bg-[#1B4D89]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#1B4D89] hover:bg-[#1B4D89]/18"
-                    title="Perturb the ODE parameters in the Mechanisms workbench to preview this crux resolving True"
                   >
-                    Test in Mechanisms →
+                    Simulate "Yes" →
                   </button>
                 </div>
               </div>
@@ -694,19 +716,19 @@ export const DisagreementView: React.FC = () => {
               <div className="mt-2.5 grid grid-cols-1 gap-2 border-t border-[#EAE6DC] pt-2.5 text-[11.5px] md:grid-cols-3">
                 <div>
                   <span className="font-mono-sci text-[10px] font-semibold uppercase text-[#7B8190]">
-                    Resolving Experiment ({crux.timeframe})
+                    Upcoming Test ({crux.timeframe})
                   </span>
                   <div className="mt-0.5 text-[#16181D]">{crux.resolvingExperiment}</div>
                 </div>
                 <div>
                   <span className="font-mono-sci text-[10px] font-semibold uppercase text-[#B84A27]">
-                    If Resolved TRUE ({MODELS[crux.favoredByTrue].code} ↑)
+                    If Answer Is YES ({MODELS[crux.favoredByTrue].shortName} ↑)
                   </span>
                   <div className="mt-0.5 text-[#353A44]">{crux.ifTrueShift}</div>
                 </div>
                 <div>
                   <span className="font-mono-sci text-[10px] font-semibold uppercase text-[#2E7D5B]">
-                    If Resolved FALSE ({MODELS[crux.favoredByFalse].code} ↑)
+                    If Answer Is NO ({MODELS[crux.favoredByFalse].shortName} ↑)
                   </span>
                   <div className="mt-0.5 text-[#353A44]">{crux.ifFalseShift}</div>
                 </div>

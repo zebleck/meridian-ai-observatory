@@ -69,10 +69,12 @@ export interface ModelSpec {
   id: ModelId;
   code: string;
   name: string;
+  techName: string;
   shortName: string;
   color: string;
   softColor: string;
   school: string;
+  techSchool: string;
   priorWeight: number;
   thesis: string;
   coreMechanism: string;
@@ -217,11 +219,13 @@ export interface EnsembleResult {
 export interface ObservableMeta {
   key: ObservableKey;
   label: string;
+  techLabel: string;
   shortLabel: string;
   unit: string;
+  techUnit: string;
   description: string;
   domain: [number, number];
-  threshold?: { value: number; label: string; color: string };
+  threshold?: { value: number; label: string; techLabel: string; color: string };
   format: (v: number) => string;
   higherIsRiskier?: boolean;
   linkedNode: CausalNodeId;

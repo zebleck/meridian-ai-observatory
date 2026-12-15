@@ -15,6 +15,7 @@ interface CausalMechanismGraphProps {
   selectedNodeId: CausalNodeId;
   onSelectNode: (id: CausalNodeId) => void;
   highlightedLoopId: FeedbackLoopId | null;
+  technicalMode?: boolean;
 }
 
 const NODE_W = 148;
@@ -27,6 +28,7 @@ export const CausalMechanismGraph: React.FC<CausalMechanismGraphProps> = ({
   selectedNodeId,
   onSelectNode,
   highlightedLoopId,
+  technicalMode = false,
 }) => {
   const idx2030 = active.ensembleMedian.findIndex((p) => Math.abs(p.year - 2030.75) < 0.01);
   const ptAct = active.ensembleMedian[idx2030] ?? active.ensembleMedian[35];
@@ -96,36 +98,45 @@ export const CausalMechanismGraph: React.FC<CausalMechanismGraphProps> = ({
     switch (id) {
       case 'rsi_gain':
         return {
-          text: `R = ${ptAct.rEff.toFixed(2)}`,
-          sub: ptAct.rEff >= 1.0 ? 'SUPERCRITICAL' : 'SUBCRITICAL',
+          text: technicalMode ? `R = ${ptAct.rEff.toFixed(2)}` : `${ptAct.rEff.toFixed(2)} / 1.00`,
+          sub: ptAct.rEff >= 1.0 ? (technicalMode ? 'SUPERCRITICAL' : 'RUNAWAY') : technicalMode ? 'SUBCRITICAL' : 'CONTAINED',
           alert: ptAct.rEff >= 1.0,
         };
       case 'ai_capability':
-        return { text: `K = ${ptAct.capabilityIndex.toFixed(0)}`, sub: `τ ${ptAct.capDoublingMonths.toFixed(1)}m` };
+        return {
+          text: technicalMode ? `K = ${ptAct.capabilityIndex.toFixed(0)}` : `Score ${ptAct.capabilityIndex.toFixed(0)}`,
+          sub: technicalMode ? `τ ${ptAct.capDoublingMonths.toFixed(1)}m` : `2× / ${ptAct.capDoublingMonths.toFixed(1)}m`,
+        };
       case 'rd_automation':
-        return { text: `${ptAct.aiRdMultiplier.toFixed(1)}× R&D`, sub: '2030 med' };
+        return { text: `${ptAct.aiRdMultiplier.toFixed(1)}× faster`, sub: '2030 est' };
       case 'alg_efficiency':
         return { text: `+${ptAct.algEfficiencyOOM.toFixed(1)} OOM`, sub: 'vs 2022' };
       case 'compute_hardware':
-        return { text: `${ptAct.powerDemandGW.toFixed(0)} GW`, sub: '2030 grid' };
+        return { text: `${ptAct.powerDemandGW.toFixed(0)} GW`, sub: '2030 power' };
       case 'synthetic_data':
-        return { text: 'Active RL', sub: 'Loop R3' };
+        return { text: 'Active', sub: 'Self-practice' };
       case 'verification_bottleneck':
-        return { text: 'Amdahl Floor', sub: 'Serial Tax' };
+        return {
+          text: technicalMode ? 'Amdahl Floor' : 'Slow Tests',
+          sub: technicalMode ? 'Serial Tax' : '31% shortcuts',
+        };
       case 'oversight_capacity':
-        return { text: `τ = ${ptAct.verifyCycleMonths.toFixed(1)} mo`, sub: 'audit cycle' };
+        return {
+          text: technicalMode ? `τ = ${ptAct.verifyCycleMonths.toFixed(1)} mo` : `${ptAct.verifyCycleMonths.toFixed(1)} mo`,
+          sub: 'full audit',
+        };
       case 'control_margin':
         return {
           text: `${ptAct.controlMargin >= 0 ? '+' : ''}${ptAct.controlMargin.toFixed(2)}`,
-          sub: ptAct.controlMargin < -0.15 ? 'DEFICIT' : 'SURPLUS',
+          sub: ptAct.controlMargin < -0.15 ? 'BEHIND' : 'KEEPING UP',
           alert: ptAct.controlMargin < -0.15,
         };
       case 'scientific_uplift':
-        return { text: `${ptAct.scientificUplift.toFixed(1)}× Sci`, sub: `${ptAct.laborAutomationPct.toFixed(0)}% auto` };
+        return { text: `${ptAct.scientificUplift.toFixed(1)}× Sci`, sub: `${ptAct.laborAutomationPct.toFixed(0)}% work` };
       case 'dual_use_risk':
         return {
           text: `${ptAct.dualUseRisk.toFixed(0)}/100`,
-          sub: ptAct.dualUseRisk >= 60 ? 'ELEVATED' : 'CONTAINED',
+          sub: ptAct.dualUseRisk >= 60 ? 'HIGH RISK' : 'MODERATE',
           alert: ptAct.dualUseRisk >= 60,
         };
     }
@@ -213,19 +224,20 @@ export const CausalMechanismGraph: React.FC<CausalMechanismGraphProps> = ({
             isSupercritical ? 'fill-[#C23B2B]' : 'fill-[#1B4D89]/80'
           }`}
         >
-          Core RSI Feedback Circuit (R1) · 2030 R_eff = {ptAct.rEff.toFixed(2)}
+          {technicalMode ? 'Core RSI Feedback Circuit (R1) · 2030 R_eff =' : 'Core Self-Improvement Loop · 2030 Momentum ='}{' '}
+          {ptAct.rEff.toFixed(2)}
           {hasCounterfactual ? ` (Base ${ptBase.rEff.toFixed(2)})` : ''}
         </text>
 
         {/* Zone Column Labels */}
         <text x={118} y={24} textAnchor="middle" className="fill-[#7B8190] font-mono-sci text-[9.5px] uppercase tracking-widest">
-          Exogenous &amp; Input Drivers
+          {technicalMode ? 'Exogenous & Input Drivers' : 'Inputs Fueling AI'}
         </text>
         <text x={425} y={24} textAnchor="middle" className="fill-[#7B8190] font-mono-sci text-[9.5px] uppercase tracking-widest">
-          Endogenous Amplification &amp; Damping
+          {technicalMode ? 'Endogenous Amplification & Damping' : 'Self-Improvement Loop vs. Real-World Brakes'}
         </text>
         <text x={812} y={24} textAnchor="middle" className="fill-[#7B8190] font-mono-sci text-[9.5px] uppercase tracking-widest">
-          Oversight &amp; Consequences
+          {technicalMode ? 'Oversight & Consequences' : 'Safety & Real-World Impact'}
         </text>
 
         {/* Causal Edges */}
@@ -295,8 +307,9 @@ export const CausalMechanismGraph: React.FC<CausalMechanismGraphProps> = ({
 
               {/* Polarity & Edge Label Pill (shown when emphasized or loop active) */}
               {(emphasized || touchesSelected) && !dimmed && (() => {
-                const txt = `(${edge.polarity}) ${edge.label}`;
-                const pillW = Math.max(66, txt.length * 5.2 + 12);
+                const edgeText = technicalMode ? edge.techLabel : edge.label;
+                const txt = `(${edge.polarity}) ${edgeText}`;
+                const pillW = Math.max(68, txt.length * 5.2 + 12);
                 const xNudge = edge.id === 'e_alg_rsi' ? -6 : 0;
                 const yNudge = edge.id === 'e_alg_rsi' ? -15 : edge.id === 'e_rd_alg' ? -4 : 0;
                 return (
@@ -392,24 +405,32 @@ export const CausalMechanismGraph: React.FC<CausalMechanismGraphProps> = ({
                 fill={borderColor}
               />
 
-              {/* Symbol & Evidence count badge */}
+              {/* Symbol / Category Tag & Study Count */}
               <text
                 x={11}
                 y={15}
-                className="fill-[#7B8190] font-mono-sci text-[9px] font-semibold"
+                className="fill-[#7B8190] font-mono-sci text-[8.8px] font-semibold uppercase"
               >
-                {node.symbol}
+                {technicalMode
+                  ? node.symbol
+                  : node.category === 'core_loop'
+                    ? 'Core Loop'
+                    : node.category === 'brake'
+                      ? 'Brake'
+                      : node.category === 'consequence'
+                        ? 'Outcome'
+                        : 'Input'}
               </text>
               {evCount > 0 && (
-                <g transform={`translate(${NODE_W - 34}, 5)`}>
-                  <rect width={28} height={13} rx={6.5} fill="#F3F1EC" />
+                <g transform={`translate(${NODE_W - 44}, 5)`}>
+                  <rect width={38} height={13} rx={6.5} fill="#F3F1EC" />
                   <text
-                    x={14}
+                    x={19}
                     y={9.5}
                     textAnchor="middle"
-                    className="fill-[#525866] font-mono-sci text-[8.5px] font-medium"
+                    className="fill-[#525866] font-mono-sci text-[8px] font-medium"
                   >
-                    {evCount} ev
+                    {evCount} {evCount === 1 ? 'study' : 'studies'}
                   </text>
                 </g>
               )}

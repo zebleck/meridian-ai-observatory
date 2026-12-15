@@ -9,6 +9,7 @@ import {
   Info,
   QrCode,
   Scale,
+  Sigma,
 } from 'lucide-react';
 import { formatQuarterLabel } from '../engine/simulation';
 import { WorkspaceTab } from '../engine/types';
@@ -16,16 +17,15 @@ import { useMeridian } from '../state/MeridianContext';
 
 const TABS: Array<{
   id: WorkspaceTab;
-  keyHint: string;
   label: string;
   shortLabel: string;
   icon: React.FC<{ className?: string }>;
 }> = [
-  { id: 'observatory', keyHint: '1', label: 'Overview', shortLabel: 'Overview', icon: Activity },
-  { id: 'mechanisms', keyHint: '2', label: 'Mechanisms', shortLabel: 'Loops', icon: GitBranch },
-  { id: 'disagreement', keyHint: '3', label: 'Disagreement', shortLabel: 'Models', icon: Scale },
-  { id: 'interventions', keyHint: '4', label: 'Interventions', shortLabel: 'Policy', icon: FlaskConical },
-  { id: 'history', keyHint: '5', label: 'History', shortLabel: 'History', icon: History },
+  { id: 'observatory', label: 'Overview', shortLabel: 'Overview', icon: Activity },
+  { id: 'mechanisms', label: 'How It Works', shortLabel: 'How', icon: GitBranch },
+  { id: 'disagreement', label: 'Why Experts Disagree', shortLabel: 'Debate', icon: Scale },
+  { id: 'interventions', label: 'Policy Options', shortLabel: 'Policy', icon: FlaskConical },
+  { id: 'history', label: 'Track Record', shortLabel: 'History', icon: History },
 ];
 
 export const TopBar: React.FC = () => {
@@ -39,6 +39,8 @@ export const TopBar: React.FC = () => {
     setShareQrOpen,
     timeMachineOpen,
     setTimeMachineOpen,
+    technicalMode,
+    setTechnicalMode,
     epistemicQuarter,
     activeInterventionCount,
     reweightedCount,
@@ -74,23 +76,23 @@ export const TopBar: React.FC = () => {
               <span className="font-mono-sci text-[13.5px] font-semibold tracking-[0.14em] text-[#16181D]">
                 MERIDIAN
               </span>
-              <div className="hidden text-[10.5px] text-[#7B8190] lg:block">
-                Living Model of AI Dynamics
+              <div className="hidden text-[10.5px] text-[#7B8190] xl:block">
+                Living Model of AI Progress
               </div>
             </div>
           </button>
 
           <button
             onClick={() => setMethodologyOpen(true)}
-            className="hidden items-center gap-1 rounded-full border border-[#B86B11]/30 bg-[#B86B11]/[0.07] px-2 py-0.5 font-mono-sci text-[10px] font-medium text-[#8E5108] transition-colors hover:bg-[#B86B11]/15 xl:inline-flex"
+            className="hidden items-center gap-1 rounded-full border border-[#B86B11]/30 bg-[#B86B11]/[0.07] px-2 py-0.5 font-mono-sci text-[10px] font-medium text-[#8E5108] transition-colors hover:bg-[#B86B11]/15 2xl:inline-flex"
             title="About this prototype and its illustrative scientific dataset"
           >
             <Info className="h-3 w-3" />
-            <span>Illustrative</span>
+            <span>Illustrative Data</span>
           </button>
         </div>
 
-        {/* Center: Clean 5-Mode Navigation (desktop) */}
+        {/* Center: Human-Framed 5-Mode Navigation (desktop) */}
         <nav
           aria-label="Analytical workbenches"
           className="hidden items-center rounded-lg border border-[#E2DFD7] bg-[#F3F1EC] p-0.5 md:flex"
@@ -102,14 +104,14 @@ export const TopBar: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-all ${
+                className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-all lg:px-3 lg:text-[12.5px] ${
                   active
                     ? 'bg-[#FFFFFF] text-[#16181D] shadow-[0_1px_2px_rgba(22,24,29,0.08)]'
                     : 'text-[#525866] hover:text-[#16181D]'
                 }`}
               >
                 <Icon className={`h-3.5 w-3.5 ${active ? 'text-[#1B4D89]' : 'text-[#7B8190]'}`} />
-                <span>{tab.label}</span>
+                <span className="whitespace-nowrap">{tab.label}</span>
                 {tab.id === 'interventions' && activeInterventionCount > 0 && (
                   <span className="ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0D7A6F] px-1 font-mono-sci text-[9.5px] font-semibold text-white">
                     {activeInterventionCount}
@@ -120,28 +122,46 @@ export const TopBar: React.FC = () => {
           })}
         </nav>
 
-        {/* Right: Focused Utility Controls (Time, QR, Evidence) */}
+        {/* Right: Utility Controls (Technical Notation Toggle, Time, QR, Evidence) */}
         <div className="flex items-center gap-1.5">
+          {/* Plain Language vs Technical Notation Toggle */}
+          <button
+            onClick={() => setTechnicalMode(!technicalMode)}
+            className={`flex items-center gap-1 rounded-md border px-2 py-1.5 text-[11.5px] font-medium transition-all ${
+              technicalMode
+                ? 'border-[#1B4D89] bg-[#1B4D89]/12 text-[#1B4D89]'
+                : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#525866] hover:border-[#1B4D89]/50 hover:text-[#16181D]'
+            }`}
+            title={
+              technicalMode
+                ? 'Technical notation ON — click to return to Plain Language (shortcut: T)'
+                : 'Switch on formal scientific notation & equations (shortcut: T)'
+            }
+          >
+            <Sigma className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">{technicalMode ? 'Technical' : 'Math'}</span>
+          </button>
+
           <button
             onClick={() => setTimeMachineOpen(!timeMachineOpen)}
-            className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12px] font-medium transition-all ${
+            className={`flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-[11.5px] font-medium transition-all ${
               isRewound
                 ? 'border-[#B86B11]/50 bg-[#FDF7EC] text-[#8E5108]'
                 : timeMachineOpen
                   ? 'border-[#1B4D89] bg-[#1B4D89]/10 text-[#1B4D89]'
                   : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#525866] hover:border-[#1B4D89]/50 hover:text-[#16181D]'
             }`}
-            title="Rewind or replay how humanity's consensus changed over time (2023–2026)"
+            title="Rewind or replay how understanding evolved (2023–2026)"
           >
             <Clock className="h-3.5 w-3.5" />
-            <span className="hidden font-mono-sci text-[11px] sm:inline">
+            <span className="hidden font-mono-sci text-[11px] xl:inline">
               {isRewound ? formatQuarterLabel(epistemicQuarter) : 'Dec 2026'}
             </span>
           </button>
 
           <button
             onClick={() => setShareQrOpen(!shareQrOpen)}
-            className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12px] font-medium transition-all ${
+            className={`flex items-center gap-1 rounded-md border px-2 py-1.5 text-[11.5px] font-medium transition-all ${
               shareQrOpen
                 ? 'border-[#16181D] bg-[#16181D] text-white shadow-sm'
                 : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#16181D] hover:border-[#1B4D89]/50 hover:text-[#1B4D89]'
@@ -154,15 +174,15 @@ export const TopBar: React.FC = () => {
 
           <button
             onClick={() => setInspectorOpen(!inspectorOpen)}
-            className={`relative flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12px] font-medium transition-all ${
+            className={`relative flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11.5px] font-medium transition-all ${
               inspectorOpen
                 ? 'border-[#1B4D89] bg-[#1B4D89] text-white shadow-sm'
                 : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#16181D] hover:border-[#1B4D89]/50 hover:text-[#1B4D89]'
             }`}
-            title="Open Evidence Lineage & Knockout Drawer (shortcut: E)"
+            title="Inspect the 18 underlying studies & test removing any of them (shortcut: E)"
           >
             <BookOpen className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Evidence</span>
+            <span className="hidden sm:inline">Studies</span>
             {reweightedCount > 0 && (
               <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B86B11] px-1 font-mono-sci text-[9.5px] font-semibold text-white">
                 {reweightedCount}
@@ -185,9 +205,7 @@ export const TopBar: React.FC = () => {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`flex flex-col items-center justify-center gap-0.5 rounded-md py-1 text-[10.5px] font-medium transition-colors ${
-                active
-                  ? 'bg-[#FFFFFF] text-[#16181D] shadow-xs'
-                  : 'text-[#525866]'
+                active ? 'bg-[#FFFFFF] text-[#16181D] shadow-xs' : 'text-[#525866]'
               }`}
             >
               <Icon className={`h-3.5 w-3.5 ${active ? 'text-[#1B4D89]' : 'text-[#7B8190]'}`} />

@@ -11,6 +11,7 @@ interface TrajectoryChartProps {
   hasCounterfactual: boolean;
   showModels: boolean;
   showBands: boolean;
+  technicalMode?: boolean;
   height?: number;
 }
 
@@ -22,6 +23,7 @@ export const TrajectoryChart: React.FC<TrajectoryChartProps> = ({
   hasCounterfactual,
   showModels,
   showBands,
+  technicalMode = false,
   height = 370,
 }) => {
   const meta = OBSERVABLES[observable];
@@ -274,38 +276,41 @@ export const TrajectoryChart: React.FC<TrajectoryChartProps> = ({
         })}
 
         {/* Threshold horizontal reference line */}
-        {meta.threshold && (
-          <g clipPath={`url(#plot-clip-${observable})`}>
-            <line
-              x1={pad.left}
-              x2={pad.left + innerW}
-              y1={yScale(meta.threshold.value)}
-              y2={yScale(meta.threshold.value)}
-              stroke={meta.threshold.color}
-              strokeWidth={1.3}
-              strokeDasharray="5 4"
-              strokeOpacity={0.85}
-            />
-            <rect
-              x={pad.left + 6}
-              y={yScale(meta.threshold.value) - 18}
-              width={meta.threshold.label.length * 6.2 + 12}
-              height={15}
-              rx={3}
-              fill="#FFFFFF"
-              fillOpacity={0.86}
-            />
-            <text
-              x={pad.left + 12}
-              y={yScale(meta.threshold.value) - 7}
-              textAnchor="start"
-              fill={meta.threshold.color}
-              className="font-mono-sci text-[10px] font-semibold"
-            >
-              {meta.threshold.label}
-            </text>
-          </g>
-        )}
+        {meta.threshold && (() => {
+          const threshText = technicalMode ? meta.threshold.techLabel : meta.threshold.label;
+          return (
+            <g clipPath={`url(#plot-clip-${observable})`}>
+              <line
+                x1={pad.left}
+                x2={pad.left + innerW}
+                y1={yScale(meta.threshold.value)}
+                y2={yScale(meta.threshold.value)}
+                stroke={meta.threshold.color}
+                strokeWidth={1.3}
+                strokeDasharray="5 4"
+                strokeOpacity={0.85}
+              />
+              <rect
+                x={pad.left + 6}
+                y={yScale(meta.threshold.value) - 18}
+                width={threshText.length * 6.0 + 12}
+                height={15}
+                rx={3}
+                fill="#FFFFFF"
+                fillOpacity={0.88}
+              />
+              <text
+                x={pad.left + 12}
+                y={yScale(meta.threshold.value) - 7}
+                textAnchor="start"
+                fill={meta.threshold.color}
+                className="font-mono-sci text-[10px] font-semibold"
+              >
+                {threshText}
+              </text>
+            </g>
+          );
+        })()}
 
         {/* Plot Data Layer */}
         <g clipPath={`url(#plot-clip-${observable})`}>
@@ -574,7 +579,13 @@ export const TrajectoryChart: React.FC<TrajectoryChartProps> = ({
           <div className="mt-2 space-y-1 font-mono-sci text-[11px]">
             <div className="flex items-baseline justify-between">
               <span className="text-[#525866]">
-                {hasCounterfactual ? 'Counterfactual p50' : 'Consensus p50'}
+                {hasCounterfactual
+                  ? technicalMode
+                    ? 'Counterfactual p50'
+                    : 'With policy'
+                  : technicalMode
+                    ? 'Consensus p50'
+                    : 'Central estimate'}
               </span>
               <span
                 className={`text-[13px] font-semibold ${
@@ -587,7 +598,7 @@ export const TrajectoryChart: React.FC<TrajectoryChartProps> = ({
 
             {!hoverPt.isHistorical && (
               <div className="flex items-baseline justify-between text-[10.5px] text-[#7B8190]">
-                <span>80% CI (p10–p90)</span>
+                <span>{technicalMode ? '80% CI (p10–p90)' : 'Likely range (80%)'}</span>
                 <span>
                   {meta.format(hoverPt.p10)} – {meta.format(hoverPt.p90)}
                 </span>
@@ -596,7 +607,9 @@ export const TrajectoryChart: React.FC<TrajectoryChartProps> = ({
 
             {hasCounterfactual && hoverBasePt && !hoverPt.isHistorical && (
               <div className="flex items-baseline justify-between border-t border-[#F0EDE6] pt-1 text-[10.5px]">
-                <span className="text-[#525866]">Baseline p50</span>
+                <span className="text-[#525866]">
+                  {technicalMode ? 'Baseline p50' : 'Without policy'}
+                </span>
                 <span className="text-[#1B4D89]">
                   {meta.format(hoverBasePt.p50)}{' '}
                   <strong className="text-[#0D7A6F]">

@@ -69,6 +69,8 @@ export interface MeridianContextValue {
   setShareQrOpen: (open: boolean) => void;
   timeMachineOpen: boolean;
   setTimeMachineOpen: (open: boolean) => void;
+  technicalMode: boolean;
+  setTechnicalMode: (tech: boolean) => void;
 
   // Derived simulation results
   baselineResult: EnsembleResult;
@@ -124,8 +126,9 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [methodologyOpen, setMethodologyOpen] = useState<boolean>(false);
   const [shareQrOpen, setShareQrOpen] = useState<boolean>(false);
   const [timeMachineOpen, setTimeMachineOpen] = useState<boolean>(false);
+  const [technicalMode, setTechnicalMode] = useState<boolean>(false);
 
-  // Keyboard shortcuts 1-5 for workspace tabs, 'e' for evidence inspector, 'q' for QR share
+  // Keyboard shortcuts 1-5 for tabs, 'e' for evidence, 'q' for QR, 't' for technical notation
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -144,6 +147,7 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       else if (e.key === '5') setActiveTab('history');
       else if (e.key === 'e' || e.key === 'E') setInspectorOpen((v) => !v);
       else if (e.key === 'q' || e.key === 'Q') setShareQrOpen((v) => !v);
+      else if (e.key === 't' || e.key === 'T') setTechnicalMode((v) => !v);
       else if (e.key === 'Escape') {
         setMethodologyOpen(false);
         setShareQrOpen(false);
@@ -381,6 +385,8 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setShareQrOpen,
     timeMachineOpen,
     setTimeMachineOpen,
+    technicalMode,
+    setTechnicalMode,
     baselineResult,
     activeResult,
     compareResult,

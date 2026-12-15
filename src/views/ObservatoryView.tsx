@@ -51,6 +51,7 @@ export const ObservatoryView: React.FC = () => {
     setActiveTab,
     inspectEvidenceItem,
     inspectNodeEvidence,
+    technicalMode,
   } = useMeridian();
 
   // Default to CLEAN consensus fan on first glance; user can layer 4 models in 1 click
@@ -109,13 +110,13 @@ export const ObservatoryView: React.FC = () => {
         <div className="max-w-4xl">
           <div className="flex flex-wrap items-center gap-2 font-mono-sci text-[11px] text-[#7B8190]">
             <span className="font-semibold uppercase tracking-wider text-[#1B4D89]">
-              Central Case · Recursive AI Self-Improvement
+              Central Question · AI Self-Improvement
             </span>
             <span>·</span>
-            <span>Consensus as of {formatQuarterLabel(epistemicQuarter)}</span>
+            <span>Summary as of {formatQuarterLabel(epistemicQuarter)}</span>
             {hasActiveInterventions && (
               <span className="rounded-full bg-[#0D7A6F]/12 px-2 py-0.5 text-[10.5px] font-semibold text-[#0D7A6F]">
-                Counterfactual Policy Active
+                Policy Simulation Active
               </span>
             )}
           </div>
@@ -125,21 +126,21 @@ export const ObservatoryView: React.FC = () => {
           </h1>
 
           <p className="mt-2 text-[14.5px] leading-relaxed text-[#474D59]">
-            <strong className="font-semibold text-[#16181D]">Not yet — but it is approaching the boundary.</strong>{' '}
-            Frontier AI already accelerates internal ML research by{' '}
+            <strong className="font-semibold text-[#16181D]">Not yet — but it is getting closer.</strong>{' '}
+            Top AI tools already help researchers build AI about{' '}
             <span className="font-mono-sci font-semibold text-[#16181D]">
-              {curRow.aiRdMultiplier.toFixed(1)}×
+              {curRow.aiRdMultiplier.toFixed(1)}× faster
             </span>
-            , yet physical experiments and a 31% silent reward-hacking audit tax{' '}
+            , yet slow real-world testing and an audit showing 31% of unattended AI gains were hidden shortcuts{' '}
             <button
               onClick={() => inspectEvidenceItem('ev15')}
               className="rounded border border-[#DCD8CE] bg-[#FFFFFF] px-1.5 py-0.2 font-mono-sci text-[11.5px] font-semibold text-[#1B4D89] hover:border-[#1B4D89]"
             >
               EV-15
             </button>{' '}
-            still keep it below runaway acceleration. Across four competing scientific models, consensus estimates a{' '}
+            still keep progress from running away. Combining four competing scientific views gives a{' '}
             <strong className={hasActiveInterventions ? 'text-[#0D7A6F]' : 'text-[#1B4D89]'}>
-              {p30Pct.toFixed(0)}% probability
+              {p30Pct.toFixed(0)}% chance
             </strong>{' '}
             of crossing the self-sustaining threshold before 2030.
           </p>
@@ -158,25 +159,31 @@ export const ObservatoryView: React.FC = () => {
           >
             <div className="flex items-center justify-between text-[11.5px] font-medium text-[#525866]">
               <span>1. Where we are today</span>
-              <span className="font-mono-sci text-[10.5px] text-[#7B8190]">Loop Gain R_eff</span>
+              <span className="font-mono-sci text-[10.5px] text-[#7B8190]">
+                {technicalMode ? 'Loop Gain R_eff' : 'Momentum'}
+              </span>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="font-mono-sci text-[28px] font-semibold leading-none text-[#1B4D89]">
                 {rEffCur.toFixed(2)}
               </span>
               <span className="font-mono-sci text-[12px] text-[#7B8190]">
-                / 1.00 threshold
+                / 1.00 tipping point
               </span>
             </div>
             <div className="mt-1.5 text-[12.5px] font-semibold text-[#16181D]">
               {rEffCur >= 1.0
-                ? 'Supercritical Recursive Loop'
+                ? technicalMode
+                  ? 'Supercritical Recursive Loop'
+                  : 'Self-Sustaining Loop'
                 : rEffCur >= 0.5
-                  ? 'Assisted R&D (Subcritical)'
-                  : 'Human-Paced Scaling'}
+                  ? technicalMode
+                    ? 'Assisted R&D (Subcritical)'
+                    : 'AI Assists Research (Still Bounded)'
+                  : 'Human-Led Progress'}
             </div>
             <p className="mt-1 text-[12px] leading-snug text-[#525866]">
-              AI speeds up AI research, but bottlenecks still damp compounding (80% CI:{' '}
+              AI speeds up AI research, but real-world limits still hold it back (likely range:{' '}
               <span className="font-mono-sci">
                 {activeResult.currentREff.p10.toFixed(2)}–{activeResult.currentREff.p90.toFixed(2)}
               </span>
@@ -190,8 +197,10 @@ export const ObservatoryView: React.FC = () => {
             className="group rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 text-left transition-all hover:border-[#1B4D89]/50 hover:shadow-[0_2px_10px_rgba(22,24,29,0.05)]"
           >
             <div className="flex items-center justify-between text-[11.5px] font-medium text-[#525866]">
-              <span>2. Runaway chance by 2030</span>
-              <span className="font-mono-sci text-[10.5px] text-[#7B8190]">P(R_eff ≥ 1.0)</span>
+              <span>2. Snowball chance by 2030</span>
+              <span className="font-mono-sci text-[10.5px] text-[#7B8190]">
+                {technicalMode ? 'P(R_eff ≥ 1.0)' : '4-view average'}
+              </span>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span
@@ -204,7 +213,7 @@ export const ObservatoryView: React.FC = () => {
               {hasActiveInterventions && Math.abs(p30Pct - p30BasePct) >= 0.5 ? (
                 <span className="rounded bg-[#0D7A6F]/12 px-1.5 py-0.5 font-mono-sci text-[11px] font-semibold text-[#0D7A6F]">
                   {p30Pct - p30BasePct > 0 ? '+' : ''}
-                  {(p30Pct - p30BasePct).toFixed(0)} pp vs baseline
+                  {(p30Pct - p30BasePct).toFixed(0)} pts vs baseline
                 </span>
               ) : (
                 <span className="font-mono-sci text-[12px] text-[#7B8190]">
@@ -213,10 +222,10 @@ export const ObservatoryView: React.FC = () => {
               )}
             </div>
             <div className="mt-1.5 text-[12.5px] font-semibold text-[#16181D]">
-              Wide Scientific Disagreement
+              Experts Strongly Disagree
             </div>
             <p className="mt-1 text-[12px] leading-snug text-[#525866]">
-              Competing models span{' '}
+              Competing views range from{' '}
               <span className="font-mono-sci font-semibold text-[#2E7D5B]">
                 {(activeResult.modelRuns.m3_physical_bottleneck.probRsiBy2030 * 100).toFixed(0)}%
               </span>{' '}
@@ -224,7 +233,7 @@ export const ObservatoryView: React.FC = () => {
               <span className="font-mono-sci font-semibold text-[#B84A27]">
                 {(activeResult.modelRuns.m1_scaling_loop.probRsiBy2030 * 100).toFixed(0)}%
               </span>
-              . <span className="font-medium text-[#1B4D89] group-hover:underline">Why? →</span>
+              . <span className="font-medium text-[#1B4D89] group-hover:underline">See why →</span>
             </p>
           </button>
 
@@ -238,8 +247,10 @@ export const ObservatoryView: React.FC = () => {
             }`}
           >
             <div className="flex items-center justify-between text-[11.5px] font-medium text-[#525866]">
-              <span>3. Safety vs. Speed (2029)</span>
-              <span className="font-mono-sci text-[10.5px] text-[#7B8190]">Margin Δ_ctrl</span>
+              <span>3. Can safety keep up? (2029)</span>
+              <span className="font-mono-sci text-[10.5px] text-[#7B8190]">
+                {technicalMode ? 'Margin Δ_ctrl' : 'Safety vs. speed'}
+              </span>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span
@@ -251,7 +262,15 @@ export const ObservatoryView: React.FC = () => {
                       : 'text-[#B86B11]'
                 }`}
               >
-                {ctrl29 >= 0 ? `+${ctrl29.toFixed(2)}` : ctrl29.toFixed(2)}
+                {technicalMode
+                  ? ctrl29 >= 0
+                    ? `+${ctrl29.toFixed(2)}`
+                    : ctrl29.toFixed(2)
+                  : ctrl29 < -0.15
+                    ? 'Falling Behind'
+                    : ctrl29 >= 0.05
+                      ? 'Keeping Pace'
+                      : 'Barely Even'}
               </span>
               {hasActiveInterventions && Math.abs(ctrl29 - ctrlBase29) >= 0.05 && (
                 <span className="rounded bg-[#0D7A6F]/12 px-1.5 py-0.5 font-mono-sci text-[11px] font-semibold text-[#0D7A6F]">
@@ -270,21 +289,21 @@ export const ObservatoryView: React.FC = () => {
               }`}
             >
               {ctrl29 < -0.15
-                ? 'Projected Oversight Deficit'
+                ? 'AI Speed Outpaces Safety Audits'
                 : ctrl29 >= 0.05
-                  ? 'Verification Surplus Achieved'
-                  : 'Near Parity Boundary'}
+                  ? 'Safety Audits Finish Ahead of Doubling'
+                  : 'Safety & Speed Roughly Tied'}
             </div>
             <p className="mt-1 text-[12px] leading-snug text-[#525866]">
-              Capabilities double every{' '}
+              AI doubles every{' '}
               <span className="font-mono-sci font-medium text-[#16181D]">
                 {activeResult.capDoublingMonths2029.toFixed(1)} mo
               </span>{' '}
-              vs.{' '}
+              while thorough safety checks take{' '}
               <span className="font-mono-sci font-medium text-[#16181D]">
                 {activeResult.verifyCycleMonths2029.toFixed(1)} mo
-              </span>{' '}
-              audit cycle.
+              </span>
+              .
             </p>
           </button>
         </div>
@@ -367,7 +386,9 @@ export const ObservatoryView: React.FC = () => {
           {/* Metric Header + Plain-English Meaning + Trace Provenance */}
           <div className="mt-3.5 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="text-[15.5px] font-semibold text-[#16181D]">{curMeta.label}</h2>
+              <h2 className="text-[15.5px] font-semibold text-[#16181D]">
+                {technicalMode ? curMeta.techLabel : curMeta.label}
+              </h2>
               <p className="mt-0.5 max-w-2xl text-[12.5px] leading-relaxed text-[#525866]">
                 {curMeta.description}
               </p>
@@ -377,7 +398,7 @@ export const ObservatoryView: React.FC = () => {
               className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#DCD8CE] bg-[#FAF9F6] px-2.5 py-1 text-[11.5px] font-medium text-[#1B4D89] hover:border-[#1B4D89]"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              <span>See Evidence</span>
+              <span>See Studies</span>
             </button>
           </div>
 
@@ -391,6 +412,7 @@ export const ObservatoryView: React.FC = () => {
               hasCounterfactual={hasActiveInterventions}
               showModels={showModels}
               showBands={showBands}
+              technicalMode={technicalMode}
               height={355}
             />
           </div>
@@ -471,13 +493,13 @@ export const ObservatoryView: React.FC = () => {
               <div className="flex items-center justify-between gap-2 rounded-md border border-[#E6E2D9] bg-[#FFFFFF] p-2.5">
                 <div className="min-w-0">
                   <div className="text-[12px] font-semibold text-[#16181D]">
-                    Exclude 31% Reward-Hack Audit
+                    Ignore 31% Shortcut Audit
                   </div>
                   <div className="font-mono-sci text-[10.5px] text-[#525866]">
-                    EV-15 · Shifts 2030 RSI{' '}
+                    EV-15 · Shifts 2030 odds{' '}
                     <span className="font-semibold text-[#C23B2B]">
                       {ev15Delta.deltaProb2030pp >= 0 ? '+' : ''}
-                      {ev15Delta.deltaProb2030pp.toFixed(0)} pp
+                      {ev15Delta.deltaProb2030pp.toFixed(0)} pts
                     </span>
                   </div>
                 </div>
@@ -490,7 +512,7 @@ export const ObservatoryView: React.FC = () => {
                   }`}
                 >
                   {isEv15KO ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                  <span>{isEv15KO ? 'Restore' : 'Knock Out'}</span>
+                  <span>{isEv15KO ? 'Restore' : 'Exclude'}</span>
                 </button>
               </div>
 
@@ -498,13 +520,13 @@ export const ObservatoryView: React.FC = () => {
               <div className="flex items-center justify-between gap-2 rounded-md border border-[#E6E2D9] bg-[#FFFFFF] p-2.5">
                 <div className="min-w-0">
                   <div className="text-[12px] font-semibold text-[#16181D]">
-                    Exclude 24h Autonomous Loops
+                    Ignore 24h Autonomous Loops
                   </div>
                   <div className="font-mono-sci text-[10.5px] text-[#525866]">
-                    EV-14 · Shifts 2030 RSI{' '}
+                    EV-14 · Shifts 2030 odds{' '}
                     <span className="font-semibold text-[#2E7D5B]">
                       {ev14Delta.deltaProb2030pp >= 0 ? '+' : ''}
-                      {ev14Delta.deltaProb2030pp.toFixed(0)} pp
+                      {ev14Delta.deltaProb2030pp.toFixed(0)} pts
                     </span>
                   </div>
                 </div>
@@ -517,7 +539,7 @@ export const ObservatoryView: React.FC = () => {
                   }`}
                 >
                   {isEv14KO ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                  <span>{isEv14KO ? 'Restore' : 'Knock Out'}</span>
+                  <span>{isEv14KO ? 'Restore' : 'Exclude'}</span>
                 </button>
               </div>
             </div>
@@ -526,23 +548,23 @@ export const ObservatoryView: React.FC = () => {
             <div className="space-y-2 rounded-lg border border-[#ECE9E1] bg-[#FAF9F6] p-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0D7A6F]">
-                  B. Simulate an Intervention
+                  B. Test a Policy Response
                 </span>
                 <button
                   onClick={() => setActiveTab('interventions')}
                   className="font-mono-sci text-[10.5px] text-[#0D7A6F] hover:underline"
                 >
-                  Full Policy Lab →
+                  All 7 Policies →
                 </button>
               </div>
 
               <label className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-[#E6E2D9] bg-[#FFFFFF] p-2.5 hover:border-[#0D7A6F]/50">
                 <div>
                   <div className="text-[12px] font-semibold text-[#16181D]">
-                    Automated Alignment Surge
+                    Automated Safety &amp; Testing Surge
                   </div>
                   <div className="text-[11px] text-[#525866]">
-                    Uses AI to accelerate safety audits alongside capability
+                    Use AI power to speed up safety audits alongside capability
                   </div>
                 </div>
                 <input
@@ -562,10 +584,10 @@ export const ObservatoryView: React.FC = () => {
               <label className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-[#E6E2D9] bg-[#FFFFFF] p-2.5 hover:border-[#0D7A6F]/50">
                 <div>
                   <div className="text-[12px] font-semibold text-[#16181D]">
-                    Eval-Gated Autonomy Redlines
+                    Safety-Gated Pause Triggers
                   </div>
                   <div className="text-[11px] text-[#525866]">
-                    Binding pause gates when R_eff nears runaway threshold
+                    Pause training if momentum nears runaway before safety catches up
                   </div>
                 </div>
                 <input
@@ -620,10 +642,10 @@ export const ObservatoryView: React.FC = () => {
         >
           <div>
             <h2 className="text-[14px] font-semibold text-[#16181D]">
-              Empirical State Anchors &amp; Criticality Phase Spectrum
+              Today’s Real-World Measurements &amp; Tipping-Point Gauge
             </h2>
             <p className="text-[12px] text-[#525866]">
-              Inspect all 6 current benchmark measurements (autonomy horizon, algorithmic efficiency, power demand, eval latency) and where each model sits relative to R_eff = 1.0.
+              See all 6 baseline numbers (solo work horizon, software efficiency, electricity demand, misuse risk) and where each of the four views sits relative to the 1.0 tipping point.
             </p>
           </div>
           <span className="ml-4 inline-flex shrink-0 items-center gap-1 rounded-md border border-[#DCD8CE] bg-[#FAF9F6] px-2.5 py-1 font-mono-sci text-[11px] font-medium text-[#525866]">
@@ -708,6 +730,7 @@ export const ObservatoryView: React.FC = () => {
               baseline={baselineResult}
               active={activeResult}
               hasCounterfactual={hasActiveInterventions}
+              technicalMode={technicalMode}
             />
           </div>
         )}
@@ -724,29 +747,29 @@ export const ObservatoryView: React.FC = () => {
               tab: 'mechanisms' as const,
               icon: GitBranch,
               accent: '#1B4D89',
-              title: 'How the Loop Works',
-              question: 'Explore the 11-node causal graph, transfer equations, and Amdahl bottleneck.',
+              title: 'How It Works',
+              question: 'See how the self-improvement loop actually works — and what real-world limits slow it down.',
             },
             {
               tab: 'disagreement' as const,
               icon: Scale,
               accent: '#B84A27',
-              title: 'Why Models Disagree',
-              question: 'Compare M1–M4, mix priors, and see the 5 experiments that resolve disagreement.',
+              title: 'Why Experts Disagree',
+              question: 'Compare all 4 competing views and the 5 real-world tests that would settle the debate.',
             },
             {
               tab: 'interventions' as const,
               icon: FlaskConical,
               accent: '#0D7A6F',
-              title: 'Simulate Policies',
-              question: 'Test 7 technical & governance levers across Pareto tradeoffs and compliance leakage.',
+              title: 'Policy Options',
+              question: 'Test 7 technical and governance choices, their honest costs, and what happens if rivals cheat.',
             },
             {
               tab: 'history' as const,
               icon: History,
               accent: '#6D4C9A',
-              title: 'How Beliefs Evolved',
-              question: 'Audit 2023–2026 forecast accuracy, post-mortems, and every piece of evidence.',
+              title: 'Track Record',
+              question: 'See how consensus changed since 2023 — including candidly where this model was wrong.',
             },
           ].map((card) => {
             const Icon = card.icon;

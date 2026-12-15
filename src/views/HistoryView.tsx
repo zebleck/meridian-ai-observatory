@@ -27,6 +27,7 @@ export const HistoryView: React.FC = () => {
     inspectEvidenceItem,
     reweightedCount,
     resetEvidenceWeights,
+    technicalMode,
   } = useMeridian();
 
   // Calibration reliability curve data (illustrative empirical audit across 68 resolved sub-forecasts 2023-2026)
@@ -62,13 +63,17 @@ export const HistoryView: React.FC = () => {
           <div className="max-w-3xl">
             <div className="flex items-center gap-2 font-mono-sci text-[10.5px] uppercase tracking-wider text-[#1B4D89]">
               <History className="h-3.5 w-3.5" />
-              <span>Epistemic Evolution, Hindsight Calibration &amp; Evidence Ledger</span>
+              <span>
+                {technicalMode
+                  ? 'Epistemic Evolution, Hindsight Calibration & Evidence Ledger'
+                  : 'Track Record · How Understanding Changed & Where We Missed'}
+              </span>
             </div>
-            <h1 className="mt-1 font-serif-editorial text-[21px] font-medium text-[#16181D]">
-              How Humanity’s Understanding Changed (2023 Q4 → 2026 Q4) — and Where the Model Was Wrong
+            <h1 className="mt-1 font-serif-editorial text-[22px] font-medium text-[#16181D]">
+              How Consensus Evolved Since 2023 — and Where This Model Got It Wrong
             </h1>
             <p className="mt-0.5 text-[12.5px] text-[#525866]">
-              Click any milestone node on the belief timeline to rewind the entire platform to that date and audit historical predictions against what actually occurred. Toggle studies off in the ledger below to watch history recalculate live.
+              Click any date on the timeline to rewind the entire model to what scientists knew back then. Exclude any study in the table below to see how history shifts without it.
             </p>
           </div>
 
@@ -95,10 +100,12 @@ export const HistoryView: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE9E1] pb-2.5">
             <div>
               <h2 className="text-[14px] font-semibold text-[#16181D]">
-                Consensus Belief Trajectory &amp; Bayesian Model-Weight River
+                {technicalMode
+                  ? 'Consensus Belief Trajectory & Bayesian Model-Weight River'
+                  : 'How 2030 Runaway Odds & Expert View Shares Shifted Over Time'}
               </h2>
-              <p className="text-[11px] text-[#7B8190]">
-                Top: P(RSI ≤ 2030) ensemble posterior with cross-model range · Bottom: Bayesian posterior weights across M1–M4
+              <p className="text-[11.5px] text-[#7B8190]">
+                Top: 2030 runaway probability over time · Bottom: how each competing view gained or lost weight as new studies arrived
               </p>
             </div>
             <div className="flex items-center gap-3 font-mono-sci text-[10px]">
@@ -307,26 +314,30 @@ export const HistoryView: React.FC = () => {
         <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)] xl:col-span-4">
           <div className="border-b border-[#ECE9E1] pb-2.5">
             <h2 className="text-[14px] font-semibold text-[#16181D]">
-              Hindsight Calibration Audit (2023–2026)
+              {technicalMode
+                ? 'Hindsight Calibration Audit (2023–2026)'
+                : 'How Accurate Were Past Forecasts? (2023–2026)'}
             </h2>
-            <p className="text-[11px] text-[#7B8190]">
-              68 resolved quantitative sub-forecasts audited against realized outcomes
+            <p className="text-[11.5px] text-[#7B8190]">
+              68 past predictions graded against what actually happened (closer to the dashed line = better calibrated)
             </p>
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-2 font-mono-sci">
             <div className="rounded-lg bg-[#FAF9F6] p-2">
-              <div className="text-[9.5px] uppercase text-[#7B8190]">Brier Score</div>
+              <div className="text-[9.5px] uppercase text-[#7B8190]">
+                {technicalMode ? 'Brier Score' : 'Accuracy Score'}
+              </div>
               <div className="text-[16px] font-semibold text-[#1B4D89]">0.142</div>
-              <div className="text-[9.5px] text-[#2E7D5B]">vs 0.268 naive</div>
+              <div className="text-[9.5px] text-[#2E7D5B]">vs 0.268 baseline</div>
             </div>
             <div className="rounded-lg bg-[#FAF9F6] p-2">
-              <div className="text-[9.5px] uppercase text-[#7B8190]">90% CI Hit</div>
+              <div className="text-[9.5px] uppercase text-[#7B8190]">90% Range Hit</div>
               <div className="text-[16px] font-semibold text-[#16181D]">83.8%</div>
-              <div className="text-[9.5px] text-[#B86B11]">Mild under-disp.</div>
+              <div className="text-[9.5px] text-[#B86B11]">Slightly narrow</div>
             </div>
             <div className="rounded-lg bg-[#FAF9F6] p-2">
-              <div className="text-[9.5px] uppercase text-[#7B8190]">Major Revs</div>
+              <div className="text-[9.5px] uppercase text-[#7B8190]">Upgrades</div>
               <div className="text-[16px] font-semibold text-[#16181D]">4</div>
               <div className="text-[9.5px] text-[#7B8190]">v2.0 → v4.18</div>
             </div>
@@ -421,10 +432,10 @@ export const HistoryView: React.FC = () => {
       {/* Candid Post-Mortem Table: "Where the Model Was Right — and Where It Missed" */}
       <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
         <h2 className="text-[14.5px] font-semibold text-[#16181D]">
-          Forecast Accountability Log: Calibrated Hits &amp; Structural Misses
+          Where Past Predictions Succeeded — and Where They Missed
         </h2>
         <p className="mt-0.5 text-[12px] text-[#525866]">
-          Every structural revision to MERIDIAN is documented against out-of-sample forecast errors rather than quietly rewritten in hindsight.
+          Every major miss is recorded openly alongside the exact fix made to the model rather than quietly rewritten in hindsight.
         </p>
 
         <div className="mt-3 overflow-x-auto">
@@ -494,10 +505,14 @@ export const HistoryView: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-[14.5px] font-semibold text-[#16181D]">
-              Complete Chronological Evidence &amp; Likelihood Ledger (EV-01 – EV-18)
+              {technicalMode
+                ? 'Complete Chronological Evidence & Likelihood Ledger (EV-01 – EV-18)'
+                : 'All 18 Studies Behind This Model (2023–2026)'}
             </h2>
             <p className="text-[11.5px] text-[#7B8190]">
-              Shows exact log-likelihood updates across M1–M4. Toggle any record off to recompute both historical belief evolution and live posteriors.
+              {technicalMode
+                ? 'Shows exact log-likelihood updates across M1–M4. Toggle any record off to recompute history and live posteriors.'
+                : 'Click the clock on any study to rewind the model to that date, or click Exclude to test the forecast without it.'}
             </p>
           </div>
         </div>
@@ -507,12 +522,18 @@ export const HistoryView: React.FC = () => {
             <thead>
               <tr className="border-b border-[#E2DFD7] font-mono-sci text-[10px] uppercase text-[#7B8190]">
                 <th className="py-2 pr-2">Code / Date</th>
-                <th className="px-2 py-2">Empirical Record</th>
-                <th className="px-2 py-2">Tier</th>
-                <th className="px-2 py-2">M1 ΔL</th>
-                <th className="px-2 py-2">M2 ΔL</th>
-                <th className="px-2 py-2">M3 ΔL</th>
-                <th className="px-2 py-2">M4 ΔL</th>
+                <th className="px-2 py-2">Study &amp; Main Takeaway</th>
+                <th className="px-2 py-2">Quality</th>
+                {technicalMode ? (
+                  <>
+                    <th className="px-2 py-2">M1 ΔL</th>
+                    <th className="px-2 py-2">M2 ΔL</th>
+                    <th className="px-2 py-2">M3 ΔL</th>
+                    <th className="px-2 py-2">M4 ΔL</th>
+                  </>
+                ) : (
+                  <th className="px-2 py-2">Which View It Strengthened</th>
+                )}
                 <th className="py-2 pl-2 text-right">Actions</th>
               </tr>
             </thead>
@@ -527,6 +548,12 @@ export const HistoryView: React.FC = () => {
                     : v <= -0.2
                       ? 'text-[#C23B2B] font-semibold'
                       : 'text-[#525866]';
+
+                // Find strongest model favored by this study for Plain Language column
+                const topModelId = MODEL_ORDER.reduce((best, m) =>
+                  ev.logLikelihoodByModel[m] > ev.logLikelihoodByModel[best] ? m : best
+                );
+                const topModel = MODELS[topModelId];
 
                 return (
                   <tr
@@ -555,7 +582,7 @@ export const HistoryView: React.FC = () => {
                         {ev.title}
                         {ev.isCrux && (
                           <span className="ml-1.5 rounded bg-[#B86B11]/15 px-1 py-0.2 font-mono-sci text-[9px] font-semibold text-[#8E5108]">
-                            CRUX
+                            KEY STUDY
                           </span>
                         )}
                       </button>
@@ -564,24 +591,44 @@ export const HistoryView: React.FC = () => {
                     <td className="whitespace-nowrap px-2 py-2 font-mono-sci text-[10.5px] text-[#525866]">
                       Tier {ev.tier}
                     </td>
-                    <td className={`px-2 py-2 font-mono-sci text-[11px] ${colorL(ev.logLikelihoodByModel.m1_scaling_loop)}`}>
-                      {fmtL(ev.logLikelihoodByModel.m1_scaling_loop)}
-                    </td>
-                    <td className={`px-2 py-2 font-mono-sci text-[11px] ${colorL(ev.logLikelihoodByModel.m2_consensus_hybrid)}`}>
-                      {fmtL(ev.logLikelihoodByModel.m2_consensus_hybrid)}
-                    </td>
-                    <td className={`px-2 py-2 font-mono-sci text-[11px] ${colorL(ev.logLikelihoodByModel.m3_physical_bottleneck)}`}>
-                      {fmtL(ev.logLikelihoodByModel.m3_physical_bottleneck)}
-                    </td>
-                    <td className={`px-2 py-2 font-mono-sci text-[11px] ${colorL(ev.logLikelihoodByModel.m4_paradigm_shift)}`}>
-                      {fmtL(ev.logLikelihoodByModel.m4_paradigm_shift)}
-                    </td>
+                    {technicalMode ? (
+                      <>
+                        <td className={`px-2 py-2 font-mono-sci text-[11px] ${colorL(ev.logLikelihoodByModel.m1_scaling_loop)}`}>
+                          {fmtL(ev.logLikelihoodByModel.m1_scaling_loop)}
+                        </td>
+                        <td className={`px-2 py-2 font-mono-sci text-[11px] ${colorL(ev.logLikelihoodByModel.m2_consensus_hybrid)}`}>
+                          {fmtL(ev.logLikelihoodByModel.m2_consensus_hybrid)}
+                        </td>
+                        <td className={`px-2 py-2 font-mono-sci text-[11px] ${colorL(ev.logLikelihoodByModel.m3_physical_bottleneck)}`}>
+                          {fmtL(ev.logLikelihoodByModel.m3_physical_bottleneck)}
+                        </td>
+                        <td className={`px-2 py-2 font-mono-sci text-[11px] ${colorL(ev.logLikelihoodByModel.m4_paradigm_shift)}`}>
+                          {fmtL(ev.logLikelihoodByModel.m4_paradigm_shift)}
+                        </td>
+                      </>
+                    ) : (
+                      <td className="whitespace-nowrap px-2 py-2 text-[11px]">
+                        <span
+                          className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-medium"
+                          style={{
+                            backgroundColor: topModel.softColor,
+                            color: topModel.color,
+                          }}
+                        >
+                          <span
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{ backgroundColor: topModel.color }}
+                          />
+                          {topModel.shortName}
+                        </span>
+                      </td>
+                    )}
                     <td className="whitespace-nowrap py-2 pl-2 text-right">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           onClick={() => setEpistemicQuarter(ev.quarter)}
                           className="rounded border border-[#DCD8CE] bg-[#FFFFFF] p-1 text-[#525866] hover:border-[#1B4D89] hover:text-[#1B4D89]"
-                          title={`Rewind global model to ${ev.dateLabel}`}
+                          title={`Rewind model to ${ev.dateLabel}`}
                         >
                           <Clock className="h-3.5 w-3.5" />
                         </button>
@@ -595,7 +642,7 @@ export const HistoryView: React.FC = () => {
                           }`}
                         >
                           {isKO ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                          <span>{isKO ? 'Restore' : 'KO'}</span>
+                          <span>{isKO ? 'Restore' : technicalMode ? 'KO' : 'Exclude'}</span>
                         </button>
                       </div>
                     </td>

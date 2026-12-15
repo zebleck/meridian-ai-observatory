@@ -6,12 +6,14 @@ interface RegimePhaseDialProps {
   baseline: EnsembleResult;
   active: EnsembleResult;
   hasCounterfactual: boolean;
+  technicalMode?: boolean;
 }
 
 export const RegimePhaseDial: React.FC<RegimePhaseDialProps> = ({
   baseline,
   active,
   hasCounterfactual,
+  technicalMode = false,
 }) => {
   const maxVal = 1.65;
   const toPct = (v: number) => `${Math.max(0, Math.min(100, (v / maxVal) * 100)).toFixed(2)}%`;
@@ -25,10 +27,12 @@ export const RegimePhaseDial: React.FC<RegimePhaseDialProps> = ({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h3 className="text-[12.5px] font-semibold text-[#16181D]">
-            Recursive Self-Improvement Criticality Spectrum (R_eff Phase Space)
+            {technicalMode
+              ? 'Recursive Self-Improvement Criticality Spectrum (R_eff Phase Space)'
+              : 'How Close Is AI to a Self-Sustaining Snowball? (Today vs. 2030)'}
           </h3>
           <p className="text-[11px] text-[#7B8190]">
-            Comparing present state ({active.currentREff.p50.toFixed(2)}) against projected 2030 ensemble posterior and individual model schools
+            Comparing today ({active.currentREff.p50.toFixed(2)}) against the 2030 consensus and each of the four competing views
           </p>
         </div>
         <div className="flex items-center gap-3 font-mono-sci text-[10.5px]">
@@ -65,7 +69,7 @@ export const RegimePhaseDial: React.FC<RegimePhaseDialProps> = ({
           className="absolute -top-3.5 bottom-[-18px] w-[1.5px] -translate-x-1/2 bg-[#C23B2B]"
         >
           <span className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[#C23B2B] px-1.5 py-0.5 font-mono-sci text-[9.5px] font-semibold text-white">
-            R_eff = 1.00
+            {technicalMode ? 'R_eff = 1.00' : 'Tipping Point (1.0)'}
           </span>
         </div>
 
@@ -144,13 +148,14 @@ export const RegimePhaseDial: React.FC<RegimePhaseDialProps> = ({
           <span className="font-mono-sci font-semibold text-[#525866]">0.0–0.45</span> Human-Led
         </div>
         <div>
-          <span className="font-mono-sci font-semibold text-[#1B4D89]">0.45–0.85</span> Assisted R&amp;D
+          <span className="font-mono-sci font-semibold text-[#1B4D89]">0.45–0.85</span> Assisted Research
         </div>
         <div>
-          <span className="font-mono-sci font-semibold text-[#B86B11]">0.85–1.0</span> Critical Edge
+          <span className="font-mono-sci font-semibold text-[#B86B11]">0.85–1.0</span> Near Tipping Point
         </div>
         <div className="text-right">
-          <span className="font-mono-sci font-semibold text-[#C23B2B]">≥ 1.00</span> Supercritical RSI
+          <span className="font-mono-sci font-semibold text-[#C23B2B]">≥ 1.00</span>{' '}
+          {technicalMode ? 'Supercritical RSI' : 'Runaway Loop'}
         </div>
       </div>
     </div>
