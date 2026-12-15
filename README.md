@@ -2,6 +2,9 @@
 
 An interactive scientific frontend prototype representing a continuously updated global model of AI development and its consequences, anchored on the dynamics of **recursive AI self-improvement (RSI)**.
 
+- **Live Demo (GitHub Pages):** https://zebleck.github.io/meridian-ai-observatory/
+- **Quick In-Person Share:** Click the **QR** button in the top bar (or press `Q`) to display a scannable QR code.
+
 > **Data Notice:** All telemetry, studies (`EV-01`–`EV-18`), benchmark anchors, and Bayesian posteriors in this prototype are realistic, internally coherent **illustrative data** calibrated as of December 2026 (`v4.18`).
 
 ## Interaction Paradigm

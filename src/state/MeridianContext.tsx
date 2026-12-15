@@ -65,6 +65,8 @@ export interface MeridianContextValue {
 
   methodologyOpen: boolean;
   setMethodologyOpen: (open: boolean) => void;
+  shareQrOpen: boolean;
+  setShareQrOpen: (open: boolean) => void;
 
   // Derived simulation results
   baselineResult: EnsembleResult;
@@ -81,8 +83,25 @@ export interface MeridianContextValue {
 
 const MeridianContext = createContext<MeridianContextValue | null>(null);
 
+const VALID_TABS: WorkspaceTab[] = [
+  'observatory',
+  'mechanisms',
+  'disagreement',
+  'interventions',
+  'history',
+];
+
+function getInitialTabFromUrl(): WorkspaceTab {
+  if (typeof window === 'undefined') return 'observatory';
+  const param = new URLSearchParams(window.location.search).get('tab');
+  if (param && VALID_TABS.includes(param as WorkspaceTab)) {
+    return param as WorkspaceTab;
+  }
+  return 'observatory';
+}
+
 export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('observatory');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(getInitialTabFromUrl);
   const [epistemicQuarter, setEpistemicQuarter] = useState<number>(2026.95);
   const [compareQuarter, setCompareQuarter] = useState<number | null>(null);
   const [isReplaying, setIsReplaying] = useState<boolean>(false);
@@ -101,8 +120,9 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [inspectorFilterNode, setInspectorFilterNode] = useState<CausalNodeId | null>(null);
   const [focusedEvidenceId, setFocusedEvidenceId] = useState<string | null>(null);
   const [methodologyOpen, setMethodologyOpen] = useState<boolean>(false);
+  const [shareQrOpen, setShareQrOpen] = useState<boolean>(false);
 
-  // Keyboard shortcuts 1-5 for workspace tabs, 'e' for evidence inspector
+  // Keyboard shortcuts 1-5 for workspace tabs, 'e' for evidence inspector, 'q' for QR share
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -120,8 +140,10 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       else if (e.key === '4') setActiveTab('interventions');
       else if (e.key === '5') setActiveTab('history');
       else if (e.key === 'e' || e.key === 'E') setInspectorOpen((v) => !v);
+      else if (e.key === 'q' || e.key === 'Q') setShareQrOpen((v) => !v);
       else if (e.key === 'Escape') {
         setMethodologyOpen(false);
+        setShareQrOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -352,6 +374,8 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     inspectEvidenceItem,
     methodologyOpen,
     setMethodologyOpen,
+    shareQrOpen,
+    setShareQrOpen,
     baselineResult,
     activeResult,
     compareResult,

@@ -6,6 +6,7 @@ import {
   GitBranch,
   History,
   Info,
+  QrCode,
   RotateCcw,
   Scale,
   SlidersHorizontal,
@@ -33,6 +34,8 @@ export const TopBar: React.FC = () => {
     inspectorOpen,
     setInspectorOpen,
     setMethodologyOpen,
+    shareQrOpen,
+    setShareQrOpen,
     activeInterventionCount,
     resetInterventions,
     reweightedCount,
@@ -176,6 +179,19 @@ export const TopBar: React.FC = () => {
               <RotateCcw className="h-3 w-3" />
             </button>
           )}
+
+          <button
+            onClick={() => setShareQrOpen(!shareQrOpen)}
+            className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12px] font-medium transition-all ${
+              shareQrOpen
+                ? 'border-[#16181D] bg-[#16181D] text-white shadow-sm'
+                : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#16181D] hover:border-[#1B4D89]/50 hover:text-[#1B4D89]'
+            }`}
+            title="Show scannable QR code to share in person (shortcut: Q)"
+          >
+            <QrCode className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">QR</span>
+          </button>
 
           <button
             onClick={() => setInspectorOpen(!inspectorOpen)}

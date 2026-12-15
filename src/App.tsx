@@ -2,6 +2,7 @@ import React from 'react';
 import { EpistemicRibbon } from './components/EpistemicRibbon';
 import { EvidenceInspector } from './components/EvidenceInspector';
 import { MethodologyModal } from './components/MethodologyModal';
+import { ShareQrModal } from './components/ShareQrModal';
 import { TopBar } from './components/TopBar';
 import { MeridianProvider, useMeridian } from './state/MeridianContext';
 import { DisagreementView } from './views/DisagreementView';
@@ -38,7 +39,7 @@ const MeridianWorkspace: React.FC = () => {
             </span>
           </div>
           <div className="flex items-center gap-3 font-mono-sci text-[10.5px]">
-            <span>[1–5] Workbenches · [E] Evidence Knockout</span>
+            <span>[1–5] Workbenches · [E] Evidence · [Q] Share QR</span>
             <button
               onClick={() => setMethodologyOpen(true)}
               className="text-[#1B4D89] hover:underline"
@@ -51,6 +52,7 @@ const MeridianWorkspace: React.FC = () => {
 
       <EvidenceInspector />
       <MethodologyModal />
+      <ShareQrModal />
     </div>
   );
 };
