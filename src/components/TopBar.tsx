@@ -2,29 +2,30 @@ import React from 'react';
 import {
   Activity,
   BookOpen,
+  Clock,
   FlaskConical,
   GitBranch,
   History,
   Info,
   QrCode,
-  RotateCcw,
   Scale,
-  SlidersHorizontal,
 } from 'lucide-react';
-import { useMeridian } from '../state/MeridianContext';
+import { formatQuarterLabel } from '../engine/simulation';
 import { WorkspaceTab } from '../engine/types';
+import { useMeridian } from '../state/MeridianContext';
 
 const TABS: Array<{
   id: WorkspaceTab;
   keyHint: string;
   label: string;
+  shortLabel: string;
   icon: React.FC<{ className?: string }>;
 }> = [
-  { id: 'observatory', keyHint: '1', label: 'Observatory', icon: Activity },
-  { id: 'mechanisms', keyHint: '2', label: 'Mechanisms', icon: GitBranch },
-  { id: 'disagreement', keyHint: '3', label: 'Disagreement', icon: Scale },
-  { id: 'interventions', keyHint: '4', label: 'Interventions', icon: FlaskConical },
-  { id: 'history', keyHint: '5', label: 'Epistemic History', icon: History },
+  { id: 'observatory', keyHint: '1', label: 'Overview', shortLabel: 'Overview', icon: Activity },
+  { id: 'mechanisms', keyHint: '2', label: 'Mechanisms', shortLabel: 'Loops', icon: GitBranch },
+  { id: 'disagreement', keyHint: '3', label: 'Disagreement', shortLabel: 'Models', icon: Scale },
+  { id: 'interventions', keyHint: '4', label: 'Interventions', shortLabel: 'Policy', icon: FlaskConical },
+  { id: 'history', keyHint: '5', label: 'History', shortLabel: 'History', icon: History },
 ];
 
 export const TopBar: React.FC = () => {
@@ -36,28 +37,26 @@ export const TopBar: React.FC = () => {
     setMethodologyOpen,
     shareQrOpen,
     setShareQrOpen,
+    timeMachineOpen,
+    setTimeMachineOpen,
+    epistemicQuarter,
     activeInterventionCount,
-    resetInterventions,
     reweightedCount,
-    knockedOutCount,
-    resetEvidenceWeights,
-    hasMechanismPerturbations,
-    resetMechanisms,
-    customModelWeights,
-    setCustomModelWeights,
   } = useMeridian();
 
+  const isRewound = epistemicQuarter < 2026.94;
+
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-[#E2DFD7] bg-[#FAF9F6]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-full max-w-[1640px] items-center justify-between gap-3 px-4">
-        {/* Left: Brand & Illustrative Data Colophon */}
-        <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 border-b border-[#E2DFD7] bg-[#FAF9F6]/95 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-2 px-4">
+        {/* Left: Calm Brand Identity */}
+        <div className="flex items-center gap-2.5">
           <button
             onClick={() => setActiveTab('observatory')}
             className="group flex items-center gap-2.5 text-left focus:outline-none"
-            title="MERIDIAN — Living Scientific Model of AI Development & Consequence"
+            title="MERIDIAN — Living Scientific Model of AI Development"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#16181D]/15 bg-[#FFFFFF] shadow-[0_1px_2px_rgba(22,24,29,0.06)] transition-colors group-hover:border-[#1B4D89]/40">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#16181D]/15 bg-[#FFFFFF] shadow-[0_1px_2px_rgba(22,24,29,0.06)] transition-colors group-hover:border-[#1B4D89]/40">
               <svg viewBox="0 0 28 28" className="h-5 w-5" fill="none">
                 <circle cx="14" cy="14" r="10.5" stroke="#16181D" strokeWidth="1.25" strokeOpacity="0.25" />
                 <ellipse cx="14" cy="14" rx="5.2" ry="10.5" stroke="#1B4D89" strokeWidth="1.4" />
@@ -72,34 +71,29 @@ export const TopBar: React.FC = () => {
               </svg>
             </div>
             <div className="leading-tight">
-              <div className="flex items-center gap-2">
-                <span className="font-mono-sci text-[13px] font-semibold tracking-[0.14em] text-[#16181D]">
-                  MERIDIAN
-                </span>
-                <span className="hidden text-[11px] font-medium text-[#7B8190] xl:inline">
-                  Living AI Dynamics Model · v4.18
-                </span>
-              </div>
-              <div className="hidden text-[10px] text-[#7B8190] sm:block">
-                Recursive Self-Improvement &amp; Consequence Observatory
+              <span className="font-mono-sci text-[13.5px] font-semibold tracking-[0.14em] text-[#16181D]">
+                MERIDIAN
+              </span>
+              <div className="hidden text-[10.5px] text-[#7B8190] lg:block">
+                Living Model of AI Dynamics
               </div>
             </div>
           </button>
 
           <button
             onClick={() => setMethodologyOpen(true)}
-            className="hidden items-center gap-1.5 rounded-full border border-[#B86B11]/35 bg-[#B86B11]/[0.07] px-2.5 py-0.5 text-[10.5px] font-medium text-[#8E5108] transition-colors hover:bg-[#B86B11]/15 lg:inline-flex"
-            title="Inspect model methodology and illustrative dataset documentation"
+            className="hidden items-center gap-1 rounded-full border border-[#B86B11]/30 bg-[#B86B11]/[0.07] px-2 py-0.5 font-mono-sci text-[10px] font-medium text-[#8E5108] transition-colors hover:bg-[#B86B11]/15 xl:inline-flex"
+            title="About this prototype and its illustrative scientific dataset"
           >
             <Info className="h-3 w-3" />
-            <span className="font-mono-sci uppercase tracking-wider">Illustrative Data</span>
+            <span>Illustrative</span>
           </button>
         </div>
 
-        {/* Center: Primary 5-Mode Navigation */}
+        {/* Center: Clean 5-Mode Navigation (desktop) */}
         <nav
           aria-label="Analytical workbenches"
-          className="flex items-center rounded-lg border border-[#E2DFD7] bg-[#F3F1EC] p-0.5"
+          className="hidden items-center rounded-lg border border-[#E2DFD7] bg-[#F3F1EC] p-0.5 md:flex"
         >
           {TABS.map((tab) => {
             const Icon = tab.icon;
@@ -108,25 +102,14 @@ export const TopBar: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-all md:px-3 ${
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-all ${
                   active
                     ? 'bg-[#FFFFFF] text-[#16181D] shadow-[0_1px_2px_rgba(22,24,29,0.08)]'
                     : 'text-[#525866] hover:text-[#16181D]'
                 }`}
               >
-                <Icon
-                  className={`h-3.5 w-3.5 ${
-                    active ? 'text-[#1B4D89]' : 'text-[#7B8190]'
-                  }`}
-                />
-                <span className="hidden sm:inline">{tab.label}</span>
-                <span
-                  className={`hidden font-mono-sci text-[9.5px] lg:inline ${
-                    active ? 'text-[#1B4D89]/70' : 'text-[#7B8190]/60'
-                  }`}
-                >
-                  {tab.keyHint}
-                </span>
+                <Icon className={`h-3.5 w-3.5 ${active ? 'text-[#1B4D89]' : 'text-[#7B8190]'}`} />
+                <span>{tab.label}</span>
                 {tab.id === 'interventions' && activeInterventionCount > 0 && (
                   <span className="ml-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0D7A6F] px-1 font-mono-sci text-[9.5px] font-semibold text-white">
                     {activeInterventionCount}
@@ -137,48 +120,24 @@ export const TopBar: React.FC = () => {
           })}
         </nav>
 
-        {/* Right: Active Perturbation Chips + Evidence Inspector Toggle */}
-        <div className="flex items-center gap-2">
-          {activeInterventionCount > 0 && (
-            <button
-              onClick={resetInterventions}
-              className="hidden items-center gap-1 rounded-md border border-[#0D7A6F]/30 bg-[#0D7A6F]/10 px-2 py-1 font-mono-sci text-[10.5px] font-medium text-[#0D7A6F] transition-colors hover:bg-[#0D7A6F]/15 xl:inline-flex"
-              title="Reset all active policy interventions"
-            >
-              <span>{activeInterventionCount} Counterfactual</span>
-              <RotateCcw className="h-3 w-3" />
-            </button>
-          )}
-
-          {reweightedCount > 0 && (
-            <button
-              onClick={resetEvidenceWeights}
-              className="hidden items-center gap-1 rounded-md border border-[#B86B11]/35 bg-[#B86B11]/10 px-2 py-1 font-mono-sci text-[10.5px] font-medium text-[#8E5108] transition-colors hover:bg-[#B86B11]/15 xl:inline-flex"
-              title="Restore all evidence weights to 100%"
-            >
-              <span>
-                {knockedOutCount > 0
-                  ? `${knockedOutCount} KO`
-                  : `${reweightedCount} Reweighted`}
-              </span>
-              <RotateCcw className="h-3 w-3" />
-            </button>
-          )}
-
-          {(hasMechanismPerturbations || customModelWeights !== null) && (
-            <button
-              onClick={() => {
-                resetMechanisms();
-                setCustomModelWeights(null);
-              }}
-              className="hidden items-center gap-1 rounded-md border border-[#1B4D89]/30 bg-[#1B4D89]/10 px-2 py-1 font-mono-sci text-[10.5px] font-medium text-[#1B4D89] transition-colors hover:bg-[#1B4D89]/15 xl:inline-flex"
-              title="Reset custom mechanism or model-weight overrides"
-            >
-              <SlidersHorizontal className="h-3 w-3" />
-              <span>Custom Params</span>
-              <RotateCcw className="h-3 w-3" />
-            </button>
-          )}
+        {/* Right: Focused Utility Controls (Time, QR, Evidence) */}
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setTimeMachineOpen(!timeMachineOpen)}
+            className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12px] font-medium transition-all ${
+              isRewound
+                ? 'border-[#B86B11]/50 bg-[#FDF7EC] text-[#8E5108]'
+                : timeMachineOpen
+                  ? 'border-[#1B4D89] bg-[#1B4D89]/10 text-[#1B4D89]'
+                  : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#525866] hover:border-[#1B4D89]/50 hover:text-[#16181D]'
+            }`}
+            title="Rewind or replay how humanity's consensus changed over time (2023–2026)"
+          >
+            <Clock className="h-3.5 w-3.5" />
+            <span className="hidden font-mono-sci text-[11px] sm:inline">
+              {isRewound ? formatQuarterLabel(epistemicQuarter) : 'Dec 2026'}
+            </span>
+          </button>
 
           <button
             onClick={() => setShareQrOpen(!shareQrOpen)}
@@ -190,32 +149,53 @@ export const TopBar: React.FC = () => {
             title="Show scannable QR code to share in person (shortcut: Q)"
           >
             <QrCode className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">QR</span>
+            <span className="hidden sm:inline">QR</span>
           </button>
 
           <button
             onClick={() => setInspectorOpen(!inspectorOpen)}
-            className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12px] font-medium transition-all ${
+            className={`relative flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12px] font-medium transition-all ${
               inspectorOpen
                 ? 'border-[#1B4D89] bg-[#1B4D89] text-white shadow-sm'
                 : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#16181D] hover:border-[#1B4D89]/50 hover:text-[#1B4D89]'
             }`}
-            title="Open live Evidence Lineage & Knockout Inspector (shortcut: E)"
+            title="Open Evidence Lineage & Knockout Drawer (shortcut: E)"
           >
             <BookOpen className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Evidence</span>
-            <span
-              className={`rounded px-1 font-mono-sci text-[10px] ${
-                inspectorOpen
-                  ? 'bg-white/20 text-white'
-                  : 'bg-[#F3F1EC] text-[#525866]'
-              }`}
-            >
-              E
-            </span>
+            <span className="hidden sm:inline">Evidence</span>
+            {reweightedCount > 0 && (
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B86B11] px-1 font-mono-sci text-[9.5px] font-semibold text-white">
+                {reweightedCount}
+              </span>
+            )}
           </button>
         </div>
       </div>
+
+      {/* Mobile Compact Navigation Bar */}
+      <nav
+        aria-label="Mobile workbenches"
+        className="grid grid-cols-5 gap-1 border-t border-[#ECE9E1] bg-[#F5F3EE] px-2 py-1.5 md:hidden"
+      >
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-md py-1 text-[10.5px] font-medium transition-colors ${
+                active
+                  ? 'bg-[#FFFFFF] text-[#16181D] shadow-xs'
+                  : 'text-[#525866]'
+              }`}
+            >
+              <Icon className={`h-3.5 w-3.5 ${active ? 'text-[#1B4D89]' : 'text-[#7B8190]'}`} />
+              <span>{tab.shortLabel}</span>
+            </button>
+          );
+        })}
+      </nav>
     </header>
   );
 };

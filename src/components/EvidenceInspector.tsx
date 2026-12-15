@@ -95,7 +95,7 @@ export const EvidenceInspector: React.FC = () => {
   return (
     <aside
       aria-label="Evidence Lineage and Knockout Inspector"
-      className="fixed bottom-0 right-0 top-14 z-30 flex w-full max-w-[440px] flex-col border-l border-[#DCD8CE] bg-[#FAF9F6] shadow-[-8px_0_24px_rgba(22,24,29,0.08)]"
+      className="fixed bottom-0 right-0 top-[97px] z-30 flex w-full max-w-[440px] flex-col border-l border-[#DCD8CE] bg-[#FAF9F6] shadow-[-8px_0_24px_rgba(22,24,29,0.08)] md:top-14"
     >
       {/* Header */}
       <div className="flex items-start justify-between border-b border-[#E2DFD7] bg-[#FFFFFF] px-4 py-3.5">

@@ -1,38 +1,33 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
-  ArrowUpRight,
   BookOpen,
+  ChevronDown,
+  ChevronUp,
+  Clock,
   Eye,
   EyeOff,
   FlaskConical,
   GitBranch,
+  History,
   Layers,
   Scale,
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
-import { EVIDENCE_ITEMS, MODEL_ORDER, MODELS, OBSERVABLES } from '../engine/data';
+import { MODEL_ORDER, MODELS, OBSERVABLES, OBSERVABLE_LIST } from '../engine/data';
 import { computeEvidenceKnockoutDelta, formatQuarterLabel } from '../engine/simulation';
 import { ObservableKey } from '../engine/types';
 import { useMeridian } from '../state/MeridianContext';
 import { RegimePhaseDial } from '../viz/RegimePhaseDial';
 import { TrajectoryChart } from '../viz/TrajectoryChart';
 
-const PRIMARY_OBSERVABLES: ObservableKey[] = [
-  'rEff',
-  'controlMargin',
-  'capabilityIndex',
-  'autonomyHorizonHours',
-  'aiRdMultiplier',
-  'scientificUplift',
-  'dualUseRisk',
-];
-
-const SECONDARY_OBSERVABLES: ObservableKey[] = [
-  'algEfficiencyOOM',
-  'laborAutomationPct',
-  'powerDemandGW',
+const HERO_LENSES: Array<{ key: ObservableKey; label: string; hint: string }> = [
+  { key: 'rEff', label: 'Self-Improvement Loop', hint: 'R_eff' },
+  { key: 'controlMargin', label: 'Safety vs. Speed', hint: 'Δ_ctrl' },
+  { key: 'autonomyHorizonHours', label: 'Autonomy Horizon', hint: 'hours' },
+  { key: 'scientificUplift', label: 'Scientific Uplift', hint: '× pace' },
+  { key: 'dualUseRisk', label: 'Dual-Use Risk', hint: '0–100' },
 ];
 
 export const ObservatoryView: React.FC = () => {
@@ -40,6 +35,7 @@ export const ObservatoryView: React.FC = () => {
     epistemicQuarter,
     compareQuarter,
     setCompareQuarter,
+    setTimeMachineOpen,
     baselineResult,
     activeResult,
     compareResult,
@@ -49,16 +45,18 @@ export const ObservatoryView: React.FC = () => {
     evidenceWeights,
     toggleEvidenceKnockout,
     interventions,
+    updateIntervention,
     mechanisms,
     customModelWeights,
     setActiveTab,
     inspectEvidenceItem,
     inspectNodeEvidence,
-    applyInterventionPreset,
   } = useMeridian();
 
-  const [showModels, setShowModels] = useState(true);
+  // Default to CLEAN consensus fan on first glance; user can layer 4 models in 1 click
+  const [showModels, setShowModels] = useState(false);
   const [showBands, setShowBands] = useState(true);
+  const [showAllTelemetry, setShowAllTelemetry] = useState(false);
 
   const curMeta = OBSERVABLES[selectedObservable];
   const curRow = useMemo(() => {
@@ -68,570 +66,714 @@ export const ObservatoryView: React.FC = () => {
 
   const idx2030 = activeResult.ensembleMedian.findIndex((p) => Math.abs(p.year - 2030.75) < 0.01);
   const row2030Act = activeResult.ensembleMedian[idx2030] ?? activeResult.ensembleMedian[35];
-  const row2030Base = baselineResult.ensembleMedian[idx2030] ?? baselineResult.ensembleMedian[35];
 
-  // Top 3 load-bearing empirical studies for instant knockout stress-testing
-  const topCruxStudies = useMemo(() => {
-    const config = {
+  // Live leave-one-out impact for the two headline opposing studies (EV-15 & EV-14)
+  const simConfig = useMemo(
+    () => ({
       epistemicQuarter,
       evidenceWeights,
       interventions,
       mechanisms,
       customModelWeights,
-    };
-    return EVIDENCE_ITEMS.filter((e) => e.quarter <= epistemicQuarter + 1e-6 && e.isCrux)
-      .map((ev) => ({
-        ev,
-        delta: computeEvidenceKnockoutDelta(ev.id, config, activeResult),
-      }))
-      .sort((a, b) => Math.abs(b.delta.deltaProb2030pp) - Math.abs(a.delta.deltaProb2030pp))
-      .slice(0, 3);
-  }, [epistemicQuarter, evidenceWeights, interventions, mechanisms, customModelWeights, activeResult]);
+    }),
+    [epistemicQuarter, evidenceWeights, interventions, mechanisms, customModelWeights]
+  );
 
-  const p30Pct = (activeResult.probRsiBy2030.p50 * 100).toFixed(0);
-  const p35Pct = (activeResult.probRsiBy2035 * 100).toFixed(0);
+  const ev15Delta = useMemo(
+    () => computeEvidenceKnockoutDelta('ev15', simConfig, activeResult),
+    [simConfig, activeResult]
+  );
+  const ev14Delta = useMemo(
+    () => computeEvidenceKnockoutDelta('ev14', simConfig, activeResult),
+    [simConfig, activeResult]
+  );
+
+  const p30Pct = activeResult.probRsiBy2030.p50 * 100;
+  const p30BasePct = baselineResult.probRsiBy2030.p50 * 100;
+  const p35Pct = activeResult.probRsiBy2035 * 100;
+  const rEffCur = activeResult.currentREff.p50;
+  const ctrl29 = activeResult.controlMargin2029;
+  const ctrlBase29 = baselineResult.controlMargin2029;
+
+  const isEv15KO = (evidenceWeights.ev15 ?? 1) < 0.05;
+  const isEv14KO = (evidenceWeights.ev14 ?? 1) < 0.05;
+  const isAlignOn = interventions.automated_alignment_surge.enabled;
+  const isEvalGateOn = interventions.eval_gated_thresholds.enabled;
+
+  const isOtherMetric = !HERO_LENSES.some((l) => l.key === selectedObservable);
 
   return (
-    <div className="space-y-5">
-      {/* Dynamic Scientific Synthesis Banner */}
-      <section className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] px-5 py-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-4xl">
-            <div className="flex flex-wrap items-center gap-2 font-mono-sci text-[10.5px] uppercase tracking-wider text-[#7B8190]">
-              <span className="font-semibold text-[#1B4D89]">
-                Living Consensus Synthesis · {formatQuarterLabel(epistemicQuarter)}
+    <div className="space-y-6">
+      {/* 1. CLEAN SCIENTIFIC HERO & 3-SECOND ANSWER CARDS */}
+      <section className="space-y-4">
+        <div className="max-w-4xl">
+          <div className="flex flex-wrap items-center gap-2 font-mono-sci text-[11px] text-[#7B8190]">
+            <span className="font-semibold uppercase tracking-wider text-[#1B4D89]">
+              Central Case · Recursive AI Self-Improvement
+            </span>
+            <span>·</span>
+            <span>Consensus as of {formatQuarterLabel(epistemicQuarter)}</span>
+            {hasActiveInterventions && (
+              <span className="rounded-full bg-[#0D7A6F]/12 px-2 py-0.5 text-[10.5px] font-semibold text-[#0D7A6F]">
+                Counterfactual Policy Active
               </span>
-              <span>·</span>
-              <span>Central Case: Recursive AI Self-Improvement</span>
-              {hasActiveInterventions && (
-                <span className="rounded bg-[#0D7A6F]/12 px-1.5 py-0.5 font-semibold text-[#0D7A6F]">
-                  Counterfactual Policy Overlay Active
+            )}
+          </div>
+
+          <h1 className="mt-2 font-serif-editorial text-[26px] font-medium leading-[1.25] tracking-[-0.01em] text-[#16181D] md:text-[31px]">
+            Is AI entering a self-reinforcing loop of improving itself?
+          </h1>
+
+          <p className="mt-2 text-[14.5px] leading-relaxed text-[#474D59]">
+            <strong className="font-semibold text-[#16181D]">Not yet — but it is approaching the boundary.</strong>{' '}
+            Frontier AI already accelerates internal ML research by{' '}
+            <span className="font-mono-sci font-semibold text-[#16181D]">
+              {curRow.aiRdMultiplier.toFixed(1)}×
+            </span>
+            , yet physical experiments and a 31% silent reward-hacking audit tax{' '}
+            <button
+              onClick={() => inspectEvidenceItem('ev15')}
+              className="rounded border border-[#DCD8CE] bg-[#FFFFFF] px-1.5 py-0.2 font-mono-sci text-[11.5px] font-semibold text-[#1B4D89] hover:border-[#1B4D89]"
+            >
+              EV-15
+            </button>{' '}
+            still keep it below runaway acceleration. Across four competing scientific models, consensus estimates a{' '}
+            <strong className={hasActiveInterventions ? 'text-[#0D7A6F]' : 'text-[#1B4D89]'}>
+              {p30Pct.toFixed(0)}% probability
+            </strong>{' '}
+            of crossing the self-sustaining threshold before 2030.
+          </p>
+        </div>
+
+        {/* 3 Clean Scannable Answer Cards (Plain English + Exact Formal Quantities) */}
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+          {/* Card 1: Where we are now */}
+          <button
+            onClick={() => setSelectedObservable('rEff')}
+            className={`group rounded-xl border bg-[#FFFFFF] p-4 text-left transition-all ${
+              selectedObservable === 'rEff'
+                ? 'border-[#1B4D89]/45 shadow-[0_2px_10px_rgba(27,77,137,0.07)]'
+                : 'border-[#E2DFD7] hover:border-[#CCC7BA]'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[11.5px] font-medium text-[#525866]">
+              <span>1. Where we are today</span>
+              <span className="font-mono-sci text-[10.5px] text-[#7B8190]">Loop Gain R_eff</span>
+            </div>
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="font-mono-sci text-[28px] font-semibold leading-none text-[#1B4D89]">
+                {rEffCur.toFixed(2)}
+              </span>
+              <span className="font-mono-sci text-[12px] text-[#7B8190]">
+                / 1.00 threshold
+              </span>
+            </div>
+            <div className="mt-1.5 text-[12.5px] font-semibold text-[#16181D]">
+              {rEffCur >= 1.0
+                ? 'Supercritical Recursive Loop'
+                : rEffCur >= 0.5
+                  ? 'Assisted R&D (Subcritical)'
+                  : 'Human-Paced Scaling'}
+            </div>
+            <p className="mt-1 text-[12px] leading-snug text-[#525866]">
+              AI speeds up AI research, but bottlenecks still damp compounding (80% CI:{' '}
+              <span className="font-mono-sci">
+                {activeResult.currentREff.p10.toFixed(2)}–{activeResult.currentREff.p90.toFixed(2)}
+              </span>
+              ).
+            </p>
+          </button>
+
+          {/* Card 2: Future Outlook & Disagreement */}
+          <button
+            onClick={() => setActiveTab('disagreement')}
+            className="group rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 text-left transition-all hover:border-[#1B4D89]/50 hover:shadow-[0_2px_10px_rgba(22,24,29,0.05)]"
+          >
+            <div className="flex items-center justify-between text-[11.5px] font-medium text-[#525866]">
+              <span>2. Runaway chance by 2030</span>
+              <span className="font-mono-sci text-[10.5px] text-[#7B8190]">P(R_eff ≥ 1.0)</span>
+            </div>
+            <div className="mt-2 flex items-baseline gap-2">
+              <span
+                className={`font-mono-sci text-[28px] font-semibold leading-none ${
+                  hasActiveInterventions ? 'text-[#0D7A6F]' : 'text-[#16181D]'
+                }`}
+              >
+                {p30Pct.toFixed(0)}%
+              </span>
+              {hasActiveInterventions && Math.abs(p30Pct - p30BasePct) >= 0.5 ? (
+                <span className="rounded bg-[#0D7A6F]/12 px-1.5 py-0.5 font-mono-sci text-[11px] font-semibold text-[#0D7A6F]">
+                  {p30Pct - p30BasePct > 0 ? '+' : ''}
+                  {(p30Pct - p30BasePct).toFixed(0)} pp vs baseline
+                </span>
+              ) : (
+                <span className="font-mono-sci text-[12px] text-[#7B8190]">
+                  ({p35Pct.toFixed(0)}% by 2035)
                 </span>
               )}
             </div>
-
-            <h1 className="mt-1.5 font-serif-editorial text-[21px] font-medium leading-[1.35] text-[#16181D] md:text-[23px]">
-              Frontier AI currently operates in a{' '}
-              <span className="underline decoration-[#1B4D89]/40 decoration-2 underline-offset-4">
-                {activeResult.currentREff.p50 >= 1.0
-                  ? 'supercritical recursive regime'
-                  : activeResult.currentREff.p50 >= 0.55
-                    ? 'subcritical assisted-R&D regime'
-                    : 'human-paced scaling regime'}
+            <div className="mt-1.5 text-[12.5px] font-semibold text-[#16181D]">
+              Wide Scientific Disagreement
+            </div>
+            <p className="mt-1 text-[12px] leading-snug text-[#525866]">
+              Competing models span{' '}
+              <span className="font-mono-sci font-semibold text-[#2E7D5B]">
+                {(activeResult.modelRuns.m3_physical_bottleneck.probRsiBy2030 * 100).toFixed(0)}%
               </span>{' '}
-              (<span className="font-mono-sci text-[19px]">R_eff = {activeResult.currentREff.p50.toFixed(2)}</span>),
-              with a{' '}
-              <strong className={hasActiveInterventions ? 'text-[#0D7A6F]' : 'text-[#1B4D89]'}>
-                {p30Pct}%
-              </strong>{' '}
-              posterior probability of supercritical recursive self-improvement by 2030 ({p35Pct}% by 2035).
-            </h1>
+              to{' '}
+              <span className="font-mono-sci font-semibold text-[#B84A27]">
+                {(activeResult.modelRuns.m1_scaling_loop.probRsiBy2030 * 100).toFixed(0)}%
+              </span>
+              . <span className="font-medium text-[#1B4D89] group-hover:underline">Why? →</span>
+            </p>
+          </button>
 
-            <p className="mt-2 text-[13px] leading-relaxed text-[#525866]">
-              Ensemble uncertainty remains wide across competing paradigms (
-              <span className="font-mono-sci text-[12px] font-medium text-[#B84A27]">
-                M1: {(activeResult.modelRuns.m1_scaling_loop.probRsiBy2030 * 100).toFixed(0)}%
+          {/* Card 3: Core Downstream Consequence */}
+          <button
+            onClick={() => setSelectedObservable('controlMargin')}
+            className={`group rounded-xl border bg-[#FFFFFF] p-4 text-left transition-all ${
+              selectedObservable === 'controlMargin'
+                ? 'border-[#0D7A6F]/55 shadow-[0_2px_10px_rgba(13,122,111,0.08)]'
+                : 'border-[#E2DFD7] hover:border-[#CCC7BA]'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[11.5px] font-medium text-[#525866]">
+              <span>3. Safety vs. Speed (2029)</span>
+              <span className="font-mono-sci text-[10.5px] text-[#7B8190]">Margin Δ_ctrl</span>
+            </div>
+            <div className="mt-2 flex items-baseline gap-2">
+              <span
+                className={`font-mono-sci text-[28px] font-semibold leading-none ${
+                  ctrl29 < -0.15
+                    ? 'text-[#C23B2B]'
+                    : ctrl29 >= 0.05
+                      ? 'text-[#0D7A6F]'
+                      : 'text-[#B86B11]'
+                }`}
+              >
+                {ctrl29 >= 0 ? `+${ctrl29.toFixed(2)}` : ctrl29.toFixed(2)}
+              </span>
+              {hasActiveInterventions && Math.abs(ctrl29 - ctrlBase29) >= 0.05 && (
+                <span className="rounded bg-[#0D7A6F]/12 px-1.5 py-0.5 font-mono-sci text-[11px] font-semibold text-[#0D7A6F]">
+                  {ctrl29 - ctrlBase29 > 0 ? '+' : ''}
+                  {(ctrl29 - ctrlBase29).toFixed(2)}
+                </span>
+              )}
+            </div>
+            <div
+              className={`mt-1.5 text-[12.5px] font-semibold ${
+                ctrl29 < -0.15
+                  ? 'text-[#C23B2B]'
+                  : ctrl29 >= 0.05
+                    ? 'text-[#0D7A6F]'
+                    : 'text-[#B86B11]'
+              }`}
+            >
+              {ctrl29 < -0.15
+                ? 'Projected Oversight Deficit'
+                : ctrl29 >= 0.05
+                  ? 'Verification Surplus Achieved'
+                  : 'Near Parity Boundary'}
+            </div>
+            <p className="mt-1 text-[12px] leading-snug text-[#525866]">
+              Capabilities double every{' '}
+              <span className="font-mono-sci font-medium text-[#16181D]">
+                {activeResult.capDoublingMonths2029.toFixed(1)} mo
               </span>{' '}
               vs.{' '}
-              <span className="font-mono-sci text-[12px] font-medium text-[#2E7D5B]">
-                M3: {(activeResult.modelRuns.m3_physical_bottleneck.probRsiBy2030 * 100).toFixed(0)}%
-              </span>
-              ), governed primarily by whether 24-hour autonomous research loops{' '}
-              <button
-                onClick={() => inspectEvidenceItem('ev14')}
-                className="inline-flex items-center rounded border border-[#DCD8CE] bg-[#FAF9F6] px-1.5 py-0.2 font-mono-sci text-[11px] font-semibold text-[#1B4D89] hover:border-[#1B4D89]"
-              >
-                EV-14
-              </button>{' '}
-              can overcome the 31% silent verification &amp; reward-hacking tax{' '}
-              <button
-                onClick={() => inspectEvidenceItem('ev15')}
-                className="inline-flex items-center rounded border border-[#DCD8CE] bg-[#FAF9F6] px-1.5 py-0.2 font-mono-sci text-[11px] font-semibold text-[#1B4D89] hover:border-[#1B4D89]"
-              >
-                EV-15
-              </button>{' '}
-              and idea depletion{' '}
-              <button
-                onClick={() => inspectEvidenceItem('ev13')}
-                className="inline-flex items-center rounded border border-[#DCD8CE] bg-[#FAF9F6] px-1.5 py-0.2 font-mono-sci text-[11px] font-semibold text-[#1B4D89] hover:border-[#1B4D89]"
-              >
-                EV-13
-              </button>
-              .
+              <span className="font-mono-sci font-medium text-[#16181D]">
+                {activeResult.verifyCycleMonths2029.toFixed(1)} mo
+              </span>{' '}
+              audit cycle.
             </p>
+          </button>
+        </div>
+      </section>
+
+      {/* 2. FOCAL POINT: ONE COMMANDING TRAJECTORY CHART + ONE INTERACTIVE STRESS-TEST PANEL */}
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* LEFT 8 COLS: Clean, Uncluttered Interactive Trajectory Canvas */}
+        <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_4px_rgba(22,24,29,0.03)] sm:p-5 lg:col-span-8">
+          {/* Lens Picker (5 plain-English buttons + More dropdown for all 10) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE5] pb-3.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {HERO_LENSES.map((lens) => {
+                const active = selectedObservable === lens.key;
+                return (
+                  <button
+                    key={lens.key}
+                    onClick={() => setSelectedObservable(lens.key)}
+                    className={`rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
+                      active
+                        ? 'bg-[#16181D] text-white'
+                        : 'bg-[#F5F3EE] text-[#525866] hover:bg-[#EAE6DC] hover:text-[#16181D]'
+                    }`}
+                  >
+                    {lens.label}
+                  </button>
+                );
+              })}
+
+              <select
+                value={isOtherMetric ? selectedObservable : ''}
+                onChange={(e) => {
+                  if (e.target.value) setSelectedObservable(e.target.value as ObservableKey);
+                }}
+                aria-label="Additional technical observables"
+                className={`rounded-md border px-2 py-1.5 text-[12px] font-medium focus:outline-none ${
+                  isOtherMetric
+                    ? 'border-[#16181D] bg-[#16181D] text-white'
+                    : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#525866]'
+                }`}
+              >
+                <option value="" disabled>
+                  More…
+                </option>
+                {OBSERVABLE_LIST.filter((k) => !HERO_LENSES.some((l) => l.key === k)).map((k) => (
+                  <option key={k} value={k} className="bg-white text-[#16181D]">
+                    {OBSERVABLES[k].shortLabel}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Clean Opt-In Layer Toggles */}
+            <div className="flex items-center gap-1.5 text-[11.5px]">
+              <button
+                onClick={() => setShowModels((v) => !v)}
+                className={`rounded-md border px-2.5 py-1 font-medium transition-colors ${
+                  showModels
+                    ? 'border-[#1B4D89] bg-[#1B4D89]/10 text-[#1B4D89]'
+                    : 'border-[#DCD8CE] bg-[#FAF9F6] text-[#525866] hover:border-[#1B4D89]/50 hover:text-[#16181D]'
+                }`}
+                title="Overlay all 4 competing theoretical models (M1–M4)"
+              >
+                {showModels ? 'Hide 4 Models' : '+ Compare 4 Models'}
+              </button>
+              <button
+                onClick={() => setShowBands((v) => !v)}
+                className={`hidden rounded-md border px-2 py-1 font-medium transition-colors sm:inline-flex ${
+                  showBands
+                    ? 'border-[#DCD8CE] bg-[#F5F3EE] text-[#353A44]'
+                    : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#7B8190]'
+                }`}
+                title="Toggle 50% and 80% uncertainty range shading"
+              >
+                Uncertainty
+              </button>
+            </div>
           </div>
 
-          {/* Quick Action Strip */}
-          <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-end">
+          {/* Metric Header + Plain-English Meaning + Trace Provenance */}
+          <div className="mt-3.5 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-[15.5px] font-semibold text-[#16181D]">{curMeta.label}</h2>
+              <p className="mt-0.5 max-w-2xl text-[12.5px] leading-relaxed text-[#525866]">
+                {curMeta.description}
+              </p>
+            </div>
             <button
-              onClick={() => setActiveTab('mechanisms')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#DCD8CE] bg-[#FAF9F6] px-3 py-1.5 text-[12px] font-medium text-[#16181D] transition-colors hover:border-[#1B4D89] hover:text-[#1B4D89]"
+              onClick={() => inspectNodeEvidence(curMeta.linkedNode)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#DCD8CE] bg-[#FAF9F6] px-2.5 py-1 text-[11.5px] font-medium text-[#1B4D89] hover:border-[#1B4D89]"
             >
-              <GitBranch className="h-3.5 w-3.5" />
-              <span>Dissect Feedback Loop</span>
-              <ArrowRight className="h-3 w-3" />
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>See Evidence</span>
             </button>
-            <button
-              onClick={() => {
-                if (!hasActiveInterventions) applyInterventionPreset('alignment_first');
-                setActiveTab('interventions');
-              }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#0D7A6F]/35 bg-[#0D7A6F]/10 px-3 py-1.5 text-[12px] font-medium text-[#0D7A6F] transition-colors hover:bg-[#0D7A6F]/18"
-            >
-              <FlaskConical className="h-3.5 w-3.5" />
-              <span>
-                {hasActiveInterventions ? 'Edit Active Interventions' : 'Simulate Alignment Surge'}
+          </div>
+
+          {/* Main Interactive SVG Trajectory */}
+          <div className="mt-2">
+            <TrajectoryChart
+              observable={selectedObservable}
+              baseline={baselineResult}
+              active={activeResult}
+              compare={compareResult}
+              hasCounterfactual={hasActiveInterventions}
+              showModels={showModels}
+              showBands={showBands}
+              height={355}
+            />
+          </div>
+
+          {/* Minimal, Clean Legend */}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0EDE6] pt-2.5 text-[11px] text-[#525866]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="flex items-center gap-1.5">
+                <span className="h-[2.5px] w-4 bg-[#16181D]" />
+                Observed (2022–2026)
               </span>
-              <ArrowRight className="h-3 w-3" />
-            </button>
+              <span className="flex items-center gap-1.5">
+                <span
+                  className={`h-[2.5px] w-4 ${
+                    hasActiveInterventions ? 'bg-[#0D7A6F]' : 'bg-[#1B4D89]'
+                  }`}
+                />
+                {hasActiveInterventions ? 'With Your Policy' : 'Consensus Median'}
+              </span>
+              {showBands && (
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className={`h-2.5 w-4 rounded-xs ${
+                      hasActiveInterventions ? 'bg-[#0D7A6F]/25' : 'bg-[#1B4D89]/25'
+                    }`}
+                  />
+                  50% &amp; 80% Uncertainty Range
+                </span>
+              )}
+              {showModels &&
+                MODEL_ORDER.map((mId) => (
+                  <span key={mId} className="flex items-center gap-1 font-mono-sci text-[10.5px]">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: MODELS[mId].color }}
+                    />
+                    {MODELS[mId].shortName}
+                  </span>
+                ))}
+            </div>
+            <span className="font-mono-sci text-[10.5px] text-[#7B8190]">
+              Hover chart to inspect exact quantiles
+            </span>
+          </div>
+        </div>
+
+        {/* RIGHT 4 COLS: ONE Focused Interactive "Try Stress-Testing the Model" Panel */}
+        <div className="flex flex-col justify-between rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_4px_rgba(22,24,29,0.03)] sm:p-5 lg:col-span-4">
+          <div className="space-y-4">
+            <div>
+              <div className="flex items-center gap-1.5 font-mono-sci text-[10.5px] font-semibold uppercase tracking-wider text-[#1B4D89]">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Interactive Model Sandbox</span>
+              </div>
+              <h2 className="mt-1 text-[16px] font-semibold text-[#16181D]">
+                Test What Changes the Forecast
+              </h2>
+              <p className="mt-0.5 text-[12.5px] leading-snug text-[#525866]">
+                Every number on this page runs a live coupled model. Flip any assumption below to watch the forecast respond in real time.
+              </p>
+            </div>
+
+            {/* Experiment 1: Knockout Evidence */}
+            <div className="space-y-2 rounded-lg border border-[#ECE9E1] bg-[#FAF9F6] p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8E5108]">
+                  A. Challenge Key Evidence
+                </span>
+                <button
+                  onClick={() => inspectEvidenceItem('ev15')}
+                  className="font-mono-sci text-[10.5px] text-[#1B4D89] hover:underline"
+                >
+                  All 18 studies →
+                </button>
+              </div>
+
+              {/* Study 1: EV-15 */}
+              <div className="flex items-center justify-between gap-2 rounded-md border border-[#E6E2D9] bg-[#FFFFFF] p-2.5">
+                <div className="min-w-0">
+                  <div className="text-[12px] font-semibold text-[#16181D]">
+                    Exclude 31% Reward-Hack Audit
+                  </div>
+                  <div className="font-mono-sci text-[10.5px] text-[#525866]">
+                    EV-15 · Shifts 2030 RSI{' '}
+                    <span className="font-semibold text-[#C23B2B]">
+                      {ev15Delta.deltaProb2030pp >= 0 ? '+' : ''}
+                      {ev15Delta.deltaProb2030pp.toFixed(0)} pp
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => toggleEvidenceKnockout('ev15')}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2.5 py-1 font-mono-sci text-[10.5px] font-semibold transition-colors ${
+                    isEv15KO
+                      ? 'border-[#C23B2B] bg-[#C23B2B] text-white'
+                      : 'border-[#DCD8CE] bg-[#FAF9F6] text-[#353A44] hover:border-[#C23B2B] hover:text-[#C23B2B]'
+                  }`}
+                >
+                  {isEv15KO ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                  <span>{isEv15KO ? 'Restore' : 'Knock Out'}</span>
+                </button>
+              </div>
+
+              {/* Study 2: EV-14 */}
+              <div className="flex items-center justify-between gap-2 rounded-md border border-[#E6E2D9] bg-[#FFFFFF] p-2.5">
+                <div className="min-w-0">
+                  <div className="text-[12px] font-semibold text-[#16181D]">
+                    Exclude 24h Autonomous Loops
+                  </div>
+                  <div className="font-mono-sci text-[10.5px] text-[#525866]">
+                    EV-14 · Shifts 2030 RSI{' '}
+                    <span className="font-semibold text-[#2E7D5B]">
+                      {ev14Delta.deltaProb2030pp >= 0 ? '+' : ''}
+                      {ev14Delta.deltaProb2030pp.toFixed(0)} pp
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => toggleEvidenceKnockout('ev14')}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2.5 py-1 font-mono-sci text-[10.5px] font-semibold transition-colors ${
+                    isEv14KO
+                      ? 'border-[#C23B2B] bg-[#C23B2B] text-white'
+                      : 'border-[#DCD8CE] bg-[#FAF9F6] text-[#353A44] hover:border-[#C23B2B] hover:text-[#C23B2B]'
+                  }`}
+                >
+                  {isEv14KO ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                  <span>{isEv14KO ? 'Restore' : 'Knock Out'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Experiment 2: Simulate a Policy Response */}
+            <div className="space-y-2 rounded-lg border border-[#ECE9E1] bg-[#FAF9F6] p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0D7A6F]">
+                  B. Simulate an Intervention
+                </span>
+                <button
+                  onClick={() => setActiveTab('interventions')}
+                  className="font-mono-sci text-[10.5px] text-[#0D7A6F] hover:underline"
+                >
+                  Full Policy Lab →
+                </button>
+              </div>
+
+              <label className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-[#E6E2D9] bg-[#FFFFFF] p-2.5 hover:border-[#0D7A6F]/50">
+                <div>
+                  <div className="text-[12px] font-semibold text-[#16181D]">
+                    Automated Alignment Surge
+                  </div>
+                  <div className="text-[11px] text-[#525866]">
+                    Uses AI to accelerate safety audits alongside capability
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isAlignOn}
+                  onChange={() => {
+                    updateIntervention('automated_alignment_surge', {
+                      enabled: !isAlignOn,
+                      intensity: 85,
+                    });
+                    if (!isAlignOn) setSelectedObservable('controlMargin');
+                  }}
+                  className="h-4 w-4 shrink-0 accent-[#0D7A6F]"
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between gap-2 rounded-md border border-[#E6E2D9] bg-[#FFFFFF] p-2.5 hover:border-[#0D7A6F]/50">
+                <div>
+                  <div className="text-[12px] font-semibold text-[#16181D]">
+                    Eval-Gated Autonomy Redlines
+                  </div>
+                  <div className="text-[11px] text-[#525866]">
+                    Binding pause gates when R_eff nears runaway threshold
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isEvalGateOn}
+                  onChange={() => {
+                    updateIntervention('eval_gated_thresholds', {
+                      enabled: !isEvalGateOn,
+                      intensity: 80,
+                    });
+                  }}
+                  className="h-4 w-4 shrink-0 accent-[#0D7A6F]"
+                />
+              </label>
+            </div>
+
+            {/* Experiment 3: Time Machine */}
+            <div className="rounded-lg border border-[#ECE9E1] bg-[#FAF9F6] p-3">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#1B4D89]">
+                C. Inspect Past Understanding
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  onClick={() => setCompareQuarter(compareQuarter === 2024.75 ? null : 2024.75)}
+                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors ${
+                    compareQuarter === 2024.75
+                      ? 'border-[#B86B11] bg-[#FDF7EC] text-[#8E5108]'
+                      : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#353A44] hover:border-[#1B4D89]'
+                  }`}
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>{compareQuarter === 2024.75 ? 'Hide 2024 Ghost' : 'Compare vs 2024'}</span>
+                </button>
+                <button
+                  onClick={() => setTimeMachineOpen(true)}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[#DCD8CE] bg-[#FFFFFF] px-2.5 py-1.5 text-[11.5px] font-medium text-[#353A44] hover:border-[#1B4D89] hover:text-[#1B4D89]"
+                >
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>Open Time Machine</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Main 12-Column Observatory Grid */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* LEFT 8 COLS: Interactive Trajectory Horizon + Phase Space */}
-        <div className="space-y-4 lg:col-span-8">
-          <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
-            {/* Observable Selector Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE9E1] pb-3">
-              <div className="flex flex-wrap items-center gap-1">
-                {PRIMARY_OBSERVABLES.map((key) => {
-                  const m = OBSERVABLES[key];
-                  const active = selectedObservable === key;
-                  return (
-                    <button
-                      key={key}
-                      onClick={() => setSelectedObservable(key)}
-                      className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
-                        active
-                          ? 'bg-[#16181D] text-white'
-                          : 'bg-[#F5F3EE] text-[#525866] hover:bg-[#EAE6DC] hover:text-[#16181D]'
-                      }`}
-                    >
-                      {m.shortLabel}
-                    </button>
-                  );
-                })}
-                <select
-                  value={SECONDARY_OBSERVABLES.includes(selectedObservable) ? selectedObservable : ''}
-                  onChange={(e) => {
-                    if (e.target.value) setSelectedObservable(e.target.value as ObservableKey);
-                  }}
-                  className={`rounded-md border px-2 py-1 text-[11.5px] font-medium focus:outline-none ${
-                    SECONDARY_OBSERVABLES.includes(selectedObservable)
-                      ? 'border-[#16181D] bg-[#16181D] text-white'
-                      : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#525866]'
-                  }`}
-                >
-                  <option value="" disabled>
-                    More metrics…
-                  </option>
-                  {SECONDARY_OBSERVABLES.map((k) => (
-                    <option key={k} value={k} className="bg-white text-[#16181D]">
-                      {OBSERVABLES[k].shortLabel}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Layer Toggles */}
-              <div className="flex items-center gap-2 text-[11px]">
-                <button
-                  onClick={() => setShowModels((v) => !v)}
-                  className={`rounded border px-2 py-0.5 font-medium transition-colors ${
-                    showModels
-                      ? 'border-[#1B4D89]/40 bg-[#1B4D89]/10 text-[#1B4D89]'
-                      : 'border-[#DCD8CE] bg-[#FAF9F6] text-[#7B8190]'
-                  }`}
-                >
-                  4 Models
-                </button>
-                <button
-                  onClick={() => setShowBands((v) => !v)}
-                  className={`rounded border px-2 py-0.5 font-medium transition-colors ${
-                    showBands
-                      ? 'border-[#1B4D89]/40 bg-[#1B4D89]/10 text-[#1B4D89]'
-                      : 'border-[#DCD8CE] bg-[#FAF9F6] text-[#7B8190]'
-                  }`}
-                >
-                  CI Fans
-                </button>
-                <button
-                  onClick={() => setCompareQuarter(compareQuarter === 2024.75 ? null : 2024.75)}
-                  className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium transition-colors ${
-                    compareQuarter !== null
-                      ? 'border-[#B86B11]/45 bg-[#FDF7EC] text-[#8E5108]'
-                      : 'border-[#DCD8CE] bg-[#FAF9F6] text-[#7B8190]'
-                  }`}
-                  title="Overlay humanity's Q4 2024 forecast as a ghost curve"
-                >
-                  <Layers className="h-3 w-3" />
-                  <span>vs 2024</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Selected Observable Description + Trace Provenance Link */}
-            <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-[14.5px] font-semibold text-[#16181D]">{curMeta.label}</h2>
-                  <span className="font-mono-sci text-[11px] text-[#7B8190]">({curMeta.unit})</span>
-                </div>
-                <p className="mt-0.5 max-w-2xl text-[12px] text-[#525866]">{curMeta.description}</p>
-              </div>
-              <button
-                onClick={() => inspectNodeEvidence(curMeta.linkedNode)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#DCD8CE] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-medium text-[#1B4D89] hover:border-[#1B4D89]"
-              >
-                <BookOpen className="h-3 w-3" />
-                <span>Trace Evidence</span>
-              </button>
-            </div>
-
-            {/* SVG Scientific Trajectory Plot */}
-            <div className="mt-2">
-              <TrajectoryChart
-                observable={selectedObservable}
-                baseline={baselineResult}
-                active={activeResult}
-                compare={compareResult}
-                hasCounterfactual={hasActiveInterventions}
-                showModels={showModels}
-                showBands={showBands}
-                height={365}
-              />
-            </div>
-
-            {/* Chart Footer Legend */}
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0EDE6] pt-2.5 text-[10.5px] text-[#525866]">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-[2.5px] w-4 bg-[#16181D]" />
-                  Observed Telemetry
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className={`h-[2.5px] w-4 ${
-                      hasActiveInterventions ? 'bg-[#0D7A6F]' : 'bg-[#1B4D89]'
-                    }`}
-                  />
-                  {hasActiveInterventions ? 'Counterfactual Median' : 'Ensemble Median (p50)'}
-                </span>
-                {showBands && (
-                  <span className="flex items-center gap-1.5">
-                    <span
-                      className={`h-2.5 w-4 rounded-xs ${
-                        hasActiveInterventions ? 'bg-[#0D7A6F]/25' : 'bg-[#1B4D89]/25'
-                      }`}
-                    />
-                    50% IQR &amp; 80% CI
-                  </span>
-                )}
-                {showModels &&
-                  MODEL_ORDER.map((mId) => (
-                    <span key={mId} className="flex items-center gap-1 font-mono-sci">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: MODELS[mId].color }}
-                      />
-                      {MODELS[mId].code} ({(activeResult.modelWeights[mId] * 100).toFixed(0)}%)
-                    </span>
-                  ))}
-              </div>
-              <button
-                onClick={() => setActiveTab('disagreement')}
-                className="inline-flex items-center gap-1 font-medium text-[#1B4D89] hover:underline"
-              >
-                <Scale className="h-3 w-3" />
-                <span>Why models diverge →</span>
-              </button>
-            </div>
+      {/* 3. PROGRESSIVE DISCLOSURE: EXPANDABLE EMPIRICAL DETAILS & PHASE SPECTRUM */}
+      <section className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
+        <button
+          onClick={() => setShowAllTelemetry((v) => !v)}
+          className="flex w-full items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-[#FAF9F6]"
+        >
+          <div>
+            <h2 className="text-[14px] font-semibold text-[#16181D]">
+              Empirical State Anchors &amp; Criticality Phase Spectrum
+            </h2>
+            <p className="text-[12px] text-[#525866]">
+              Inspect all 6 current benchmark measurements (autonomy horizon, algorithmic efficiency, power demand, eval latency) and where each model sits relative to R_eff = 1.0.
+            </p>
           </div>
+          <span className="ml-4 inline-flex shrink-0 items-center gap-1 rounded-md border border-[#DCD8CE] bg-[#FAF9F6] px-2.5 py-1 font-mono-sci text-[11px] font-medium text-[#525866]">
+            {showAllTelemetry ? (
+              <>
+                <span>Collapse</span>
+                <ChevronUp className="h-3.5 w-3.5" />
+              </>
+            ) : (
+              <>
+                <span>Expand Details</span>
+                <ChevronDown className="h-3.5 w-3.5" />
+              </>
+            )}
+          </span>
+        </button>
 
-          {/* Criticality Phase Space Spectrum */}
-          <RegimePhaseDial
-            baseline={baselineResult}
-            active={activeResult}
-            hasCounterfactual={hasActiveInterventions}
-          />
-        </div>
-
-        {/* RIGHT 4 COLS: State Anchors, Consequence Matrix, Live Knockout Cruxes */}
-        <div className="space-y-4 lg:col-span-4">
-          {/* 1. Current Empirical State Anchors */}
-          <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[12.5px] font-semibold uppercase tracking-wider text-[#525866]">
-                Current State Telemetry
-              </h2>
-              <span className="font-mono-sci text-[10.5px] text-[#7B8190]">
-                {formatQuarterLabel(epistemicQuarter)}
-              </span>
-            </div>
-
-            <div className="mt-2.5 divide-y divide-[#F0EDE6]">
+        {showAllTelemetry && (
+          <div className="space-y-4 border-t border-[#ECE9E1] px-5 py-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
               {[
                 {
-                  label: 'Autonomous Task Horizon (50%)',
-                  value:
+                  label: 'Autonomy Horizon',
+                  now:
                     curRow.autonomyHorizonHours >= 48
-                      ? `${(curRow.autonomyHorizonHours / 24).toFixed(1)} days`
+                      ? `${(curRow.autonomyHorizonHours / 24).toFixed(1)}d`
                       : `${curRow.autonomyHorizonHours.toFixed(1)} hrs`,
-                  proj30:
+                  p30:
                     row2030Act.autonomyHorizonHours >= 48
                       ? `${(row2030Act.autonomyHorizonHours / 24).toFixed(0)}d`
                       : `${row2030Act.autonomyHorizonHours.toFixed(0)}h`,
                   obs: 'autonomyHorizonHours' as ObservableKey,
                 },
                 {
-                  label: 'Effective ML R&D Speedup',
-                  value: `${curRow.aiRdMultiplier.toFixed(2)}×`,
-                  proj30: `${row2030Act.aiRdMultiplier.toFixed(1)}×`,
+                  label: 'ML R&D Speedup',
+                  now: `${curRow.aiRdMultiplier.toFixed(2)}×`,
+                  p30: `${row2030Act.aiRdMultiplier.toFixed(1)}×`,
                   obs: 'aiRdMultiplier' as ObservableKey,
                 },
                 {
-                  label: 'Cumulative Alg. Efficiency',
-                  value: `+${curRow.algEfficiencyOOM.toFixed(2)} OOM`,
-                  proj30: `+${row2030Act.algEfficiencyOOM.toFixed(1)}`,
+                  label: 'Alg. Efficiency',
+                  now: `+${curRow.algEfficiencyOOM.toFixed(2)} OOM`,
+                  p30: `+${row2030Act.algEfficiencyOOM.toFixed(1)}`,
                   obs: 'algEfficiencyOOM' as ObservableKey,
                 },
                 {
-                  label: 'Capability Doubling (τ_cap)',
-                  value: `${curRow.capDoublingMonths.toFixed(1)} mo`,
-                  proj30: `${row2030Act.capDoublingMonths.toFixed(1)} mo`,
-                  obs: 'capabilityIndex' as ObservableKey,
+                  label: 'Science Uplift (2032)',
+                  now: `${curRow.scientificUplift.toFixed(1)}×`,
+                  p30: `${activeResult.scientificUplift2032.toFixed(1)}×`,
+                  obs: 'scientificUplift' as ObservableKey,
                 },
                 {
-                  label: 'Independent Eval Latency (τ_ver)',
-                  value: `${curRow.verifyCycleMonths.toFixed(1)} mo`,
-                  proj30: `${row2030Act.verifyCycleMonths.toFixed(1)} mo`,
-                  obs: 'controlMargin' as ObservableKey,
+                  label: 'Dual-Use Risk (2030)',
+                  now: `${curRow.dualUseRisk.toFixed(0)}/100`,
+                  p30: `${activeResult.dualUseRisk2030.toFixed(0)}/100`,
+                  obs: 'dualUseRisk' as ObservableKey,
                 },
                 {
-                  label: 'Global Frontier Power Demand',
-                  value: `${curRow.powerDemandGW.toFixed(1)} GW`,
-                  proj30: `${row2030Act.powerDemandGW.toFixed(0)} GW`,
+                  label: 'AI Power Demand',
+                  now: `${curRow.powerDemandGW.toFixed(1)} GW`,
+                  p30: `${row2030Act.powerDemandGW.toFixed(0)} GW`,
                   obs: 'powerDemandGW' as ObservableKey,
                 },
-              ].map((item) => (
+              ].map((t) => (
                 <button
-                  key={item.label}
-                  onClick={() => setSelectedObservable(item.obs)}
-                  className={`flex w-full items-center justify-between py-2 text-left transition-colors hover:bg-[#FAF9F6] ${
-                    selectedObservable === item.obs ? 'bg-[#1B4D89]/[0.04] px-1.5 -mx-1.5 rounded' : ''
-                  }`}
+                  key={t.label}
+                  onClick={() => setSelectedObservable(t.obs)}
+                  className="rounded-lg border border-[#ECE9E1] bg-[#FAF9F6] p-3 text-left transition-colors hover:border-[#1B4D89]/45"
                 >
-                  <span className="text-[12px] text-[#353A44]">{item.label}</span>
-                  <div className="flex items-baseline gap-2 font-mono-sci">
-                    <span className="text-[12.5px] font-semibold text-[#16181D]">{item.value}</span>
-                    <span className="text-[10px] text-[#7B8190]">→ {item.proj30}</span>
+                  <div className="text-[11px] font-medium text-[#7B8190]">{t.label}</div>
+                  <div className="mt-1 font-mono-sci text-[16px] font-semibold text-[#16181D]">
+                    {t.now}
+                  </div>
+                  <div className="mt-0.5 font-mono-sci text-[10.5px] text-[#525866]">
+                    2030 proj: <strong>{t.p30}</strong>
                   </div>
                 </button>
               ))}
             </div>
+
+            <RegimePhaseDial
+              baseline={baselineResult}
+              active={activeResult}
+              hasCounterfactual={hasActiveInterventions}
+            />
           </div>
+        )}
+      </section>
 
-          {/* 2. Downstream Consequences Horizon (2029–2032) */}
-          <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-1.5 text-[12.5px] font-semibold uppercase tracking-wider text-[#525866]">
-                <ShieldAlert className="h-3.5 w-3.5 text-[#1B4D89]" />
-                <span>Consequence Horizon</span>
-              </h2>
+      {/* 4. GUIDED DEEP-DIVE PORTALS (Clear Curated Next Steps) */}
+      <section>
+        <h2 className="mb-2.5 font-mono-sci text-[11px] font-semibold uppercase tracking-wider text-[#7B8190]">
+          Go Deeper Into the Model
+        </h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              tab: 'mechanisms' as const,
+              icon: GitBranch,
+              accent: '#1B4D89',
+              title: 'How the Loop Works',
+              question: 'Explore the 11-node causal graph, transfer equations, and Amdahl bottleneck.',
+            },
+            {
+              tab: 'disagreement' as const,
+              icon: Scale,
+              accent: '#B84A27',
+              title: 'Why Models Disagree',
+              question: 'Compare M1–M4, mix priors, and see the 5 experiments that resolve disagreement.',
+            },
+            {
+              tab: 'interventions' as const,
+              icon: FlaskConical,
+              accent: '#0D7A6F',
+              title: 'Simulate Policies',
+              question: 'Test 7 technical & governance levers across Pareto tradeoffs and compliance leakage.',
+            },
+            {
+              tab: 'history' as const,
+              icon: History,
+              accent: '#6D4C9A',
+              title: 'How Beliefs Evolved',
+              question: 'Audit 2023–2026 forecast accuracy, post-mortems, and every piece of evidence.',
+            },
+          ].map((card) => {
+            const Icon = card.icon;
+            return (
               <button
-                onClick={() => setActiveTab('interventions')}
-                className="font-mono-sci text-[10.5px] font-medium text-[#0D7A6F] hover:underline"
+                key={card.tab}
+                onClick={() => setActiveTab(card.tab)}
+                className="group flex flex-col justify-between rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 text-left transition-all hover:border-[#1B4D89]/50 hover:shadow-[0_2px_10px_rgba(22,24,29,0.05)]"
               >
-                Policy Lab →
-              </button>
-            </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2.5">
-              {/* Control Margin */}
-              <button
-                onClick={() => setSelectedObservable('controlMargin')}
-                className="rounded-lg border border-[#ECE9E1] bg-[#FAF9F6] p-2.5 text-left transition-colors hover:border-[#1B4D89]/40"
-              >
-                <div className="text-[10.5px] font-medium text-[#7B8190]">Control Margin (2029)</div>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span
-                    className={`font-mono-sci text-[17px] font-semibold ${
-                      activeResult.controlMargin2029 < -0.15
-                        ? 'text-[#C23B2B]'
-                        : activeResult.controlMargin2029 > 0.1
-                          ? 'text-[#0D7A6F]'
-                          : 'text-[#B86B11]'
-                    }`}
-                  >
-                    {activeResult.controlMargin2029 >= 0 ? '+' : ''}
-                    {activeResult.controlMargin2029.toFixed(2)}
-                  </span>
-                  {hasActiveInterventions && (
-                    <span className="font-mono-sci text-[10px] font-semibold text-[#0D7A6F]">
-                      ({activeResult.controlMargin2029 - baselineResult.controlMargin2029 >= 0 ? '+' : ''}
-                      {(activeResult.controlMargin2029 - baselineResult.controlMargin2029).toFixed(2)})
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span
+                      className="flex h-8 w-8 items-center justify-center rounded-lg"
+                      style={{ backgroundColor: `${card.accent}14`, color: card.accent }}
+                    >
+                      <Icon className="h-4 w-4" />
                     </span>
-                  )}
-                </div>
-                <div className="mt-0.5 text-[10px] text-[#525866]">
-                  {activeResult.controlMargin2029 < -0.15
-                    ? 'Oversight Deficit'
-                    : activeResult.controlMargin2029 > 0.1
-                      ? 'Verification Surplus'
-                      : 'Near Parity'}
-                </div>
-              </button>
-
-              {/* Scientific Discovery */}
-              <button
-                onClick={() => setSelectedObservable('scientificUplift')}
-                className="rounded-lg border border-[#ECE9E1] bg-[#FAF9F6] p-2.5 text-left transition-colors hover:border-[#1B4D89]/40"
-              >
-                <div className="text-[10.5px] font-medium text-[#7B8190]">Science Uplift (2032)</div>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="font-mono-sci text-[17px] font-semibold text-[#1B4D89]">
-                    {activeResult.scientificUplift2032.toFixed(1)}×
-                  </span>
-                  {hasActiveInterventions && (
-                    <span className="font-mono-sci text-[10px] font-semibold text-[#0D7A6F]">
-                      ({activeResult.scientificUplift2032 - baselineResult.scientificUplift2032 >= 0 ? '+' : ''}
-                      {(activeResult.scientificUplift2032 - baselineResult.scientificUplift2032).toFixed(1)}×)
-                    </span>
-                  )}
-                </div>
-                <div className="mt-0.5 text-[10px] text-[#525866]">vs. 2022 discovery pace</div>
-              </button>
-
-              {/* Dual-Use Risk */}
-              <button
-                onClick={() => setSelectedObservable('dualUseRisk')}
-                className="rounded-lg border border-[#ECE9E1] bg-[#FAF9F6] p-2.5 text-left transition-colors hover:border-[#1B4D89]/40"
-              >
-                <div className="text-[10.5px] font-medium text-[#7B8190]">Dual-Use Risk (2030)</div>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span
-                    className={`font-mono-sci text-[17px] font-semibold ${
-                      activeResult.dualUseRisk2030 >= 60
-                        ? 'text-[#C23B2B]'
-                        : activeResult.dualUseRisk2030 >= 45
-                          ? 'text-[#B86B11]'
-                          : 'text-[#2E7D5B]'
-                    }`}
-                  >
-                    {activeResult.dualUseRisk2030.toFixed(0)}
-                    <span className="text-[11px] font-normal text-[#7B8190]">/100</span>
-                  </span>
-                  {hasActiveInterventions && (
-                    <span className="font-mono-sci text-[10px] font-semibold text-[#0D7A6F]">
-                      ({(activeResult.dualUseRisk2030 - baselineResult.dualUseRisk2030).toFixed(0)})
-                    </span>
-                  )}
-                </div>
-                <div className="mt-0.5 text-[10px] text-[#525866]">Bio &amp; cyber net of defense</div>
-              </button>
-
-              {/* Labor Automation */}
-              <button
-                onClick={() => setSelectedObservable('laborAutomationPct')}
-                className="rounded-lg border border-[#ECE9E1] bg-[#FAF9F6] p-2.5 text-left transition-colors hover:border-[#1B4D89]/40"
-              >
-                <div className="text-[10.5px] font-medium text-[#7B8190]">Cognitive Auto (2030)</div>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="font-mono-sci text-[17px] font-semibold text-[#16181D]">
-                    {row2030Act.laborAutomationPct.toFixed(0)}%
-                  </span>
-                  {hasActiveInterventions &&
-                    Math.abs(row2030Act.laborAutomationPct - row2030Base.laborAutomationPct) >= 0.5 && (
-                      <span className="font-mono-sci text-[10px] font-semibold text-[#0D7A6F]">
-                        ({(row2030Act.laborAutomationPct - row2030Base.laborAutomationPct).toFixed(0)}pp)
-                      </span>
-                    )}
-                </div>
-                <div className="mt-0.5 text-[10px] text-[#525866]">Knowledge task-hours</div>
-              </button>
-            </div>
-          </div>
-
-          {/* 3. Live Epistemic Stress-Test (Top Load-Bearing Evidence Knockouts) */}
-          <div className="rounded-xl border border-[#E2DFD7] bg-[#FFFFFF] p-4 shadow-[0_1px_3px_rgba(22,24,29,0.03)]">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-1.5 text-[12.5px] font-semibold uppercase tracking-wider text-[#525866]">
-                <Sparkles className="h-3.5 w-3.5 text-[#B86B11]" />
-                <span>Load-Bearing Evidence (Live Knockout)</span>
-              </h2>
-            </div>
-            <p className="mt-1 text-[11.5px] text-[#7B8190]">
-              Exclude any single study below to test whether the RSI forecast survives without it.
-            </p>
-
-            <div className="mt-2.5 space-y-2">
-              {topCruxStudies.map(({ ev, delta }) => {
-                const isKO = (evidenceWeights[ev.id] ?? 1) < 0.05;
-                return (
-                  <div
-                    key={ev.id}
-                    className={`rounded-lg border p-2.5 transition-colors ${
-                      isKO
-                        ? 'border-[#C23B2B]/35 bg-[#FDF5F4]'
-                        : 'border-[#ECE9E1] bg-[#FAF9F6]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <button
-                        onClick={() => inspectEvidenceItem(ev.id)}
-                        className="text-left group"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className="rounded bg-[#16181D] px-1.5 py-0.2 font-mono-sci text-[9.5px] font-semibold text-white">
-                            {ev.code}
-                          </span>
-                          <span className="font-mono-sci text-[10px] text-[#7B8190]">
-                            {ev.dateLabel}
-                          </span>
-                        </div>
-                        <div
-                          className={`mt-1 text-[12px] font-semibold leading-snug group-hover:text-[#1B4D89] ${
-                            isKO ? 'line-through text-[#7B8190]' : 'text-[#16181D]'
-                          }`}
-                        >
-                          {ev.title}
-                        </div>
-                      </button>
-
-                      <button
-                        onClick={() => toggleEvidenceKnockout(ev.id)}
-                        className={`shrink-0 inline-flex items-center gap-1 rounded border px-2 py-1 font-mono-sci text-[10px] font-semibold transition-colors ${
-                          isKO
-                            ? 'border-[#C23B2B] bg-[#C23B2B] text-white'
-                            : 'border-[#DCD8CE] bg-[#FFFFFF] text-[#525866] hover:border-[#C23B2B]/50 hover:text-[#C23B2B]'
-                        }`}
-                      >
-                        {isKO ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                        <span>{isKO ? 'Restore' : 'KO'}</span>
-                      </button>
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between font-mono-sci text-[10.5px]">
-                      <span className="text-[#7B8190]">
-                        {isKO ? 'Excluded shift:' : 'Knockout shift on P(RSI≤2030):'}
-                      </span>
-                      <span
-                        className={`font-semibold ${
-                          delta.deltaProb2030pp > 0 ? 'text-[#C23B2B]' : 'text-[#2E7D5B]'
-                        }`}
-                      >
-                        {delta.deltaProb2030pp > 0 ? '+' : ''}
-                        {delta.deltaProb2030pp.toFixed(1)} pp
-                      </span>
-                    </div>
+                    <ArrowRight className="h-4 w-4 text-[#9EA4B0] transition-transform group-hover:translate-x-0.5 group-hover:text-[#1B4D89]" />
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                  <h3 className="mt-3 text-[14px] font-semibold text-[#16181D]">{card.title}</h3>
+                  <p className="mt-1 text-[12px] leading-relaxed text-[#525866]">{card.question}</p>
+                </div>
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

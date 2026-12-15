@@ -67,6 +67,8 @@ export interface MeridianContextValue {
   setMethodologyOpen: (open: boolean) => void;
   shareQrOpen: boolean;
   setShareQrOpen: (open: boolean) => void;
+  timeMachineOpen: boolean;
+  setTimeMachineOpen: (open: boolean) => void;
 
   // Derived simulation results
   baselineResult: EnsembleResult;
@@ -121,6 +123,7 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [focusedEvidenceId, setFocusedEvidenceId] = useState<string | null>(null);
   const [methodologyOpen, setMethodologyOpen] = useState<boolean>(false);
   const [shareQrOpen, setShareQrOpen] = useState<boolean>(false);
+  const [timeMachineOpen, setTimeMachineOpen] = useState<boolean>(false);
 
   // Keyboard shortcuts 1-5 for workspace tabs, 'e' for evidence inspector, 'q' for QR share
   useEffect(() => {
@@ -376,6 +379,8 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setMethodologyOpen,
     shareQrOpen,
     setShareQrOpen,
+    timeMachineOpen,
+    setTimeMachineOpen,
     baselineResult,
     activeResult,
     compareResult,

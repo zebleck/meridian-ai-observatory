@@ -165,6 +165,29 @@ export const TrajectoryChart: React.FC<TrajectoryChartProps> = ({
           fill="#FFFFFF"
         />
 
+        {/* Subtle region captions inside canvas for immediate 1-second parsing */}
+        {epistemicX - pad.left > 90 && (
+          <text
+            x={pad.left + 10}
+            y={pad.top + 14}
+            className="fill-[#7B8190] font-mono-sci text-[9px] font-medium uppercase tracking-wider"
+          >
+            Observed History
+          </text>
+        )}
+        {pad.left + innerW - epistemicX > 150 && (
+          <text
+            x={epistemicX + 10}
+            y={pad.top + 14}
+            textAnchor="start"
+            className={`font-mono-sci text-[9px] font-medium uppercase tracking-wider ${
+              hasCounterfactual ? 'fill-[#0D7A6F]' : 'fill-[#1B4D89]/75'
+            }`}
+          >
+            {hasCounterfactual ? 'Counterfactual Forecast' : 'Forecast · 80% Uncertainty Band'}
+          </text>
+        )}
+
         {/* Regime Danger Zone Shading */}
         {meta.threshold && observable === 'rEff' && (
           <rect

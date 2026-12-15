@@ -20,7 +20,7 @@ const MeridianWorkspace: React.FC = () => {
       <EpistemicRibbon />
 
       <main
-        className={`mx-auto max-w-[1640px] px-4 py-5 transition-all duration-200 ${
+        className={`mx-auto max-w-[1440px] px-4 py-6 transition-all duration-200 ${
           inspectorOpen ? 'lg:pr-[456px]' : ''
         }`}
       >
