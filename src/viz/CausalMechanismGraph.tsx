@@ -21,7 +21,7 @@ interface CausalMechanismGraphProps {
 const NODE_W = 148;
 const NODE_H = 60;
 
-export const CausalMechanismGraph: React.FC<CausalMechanismGraphProps> = ({
+export const CausalMechanismGraph: React.FC<CausalMechanismGraphProps> = React.memo(({
   baseline,
   active,
   hasCounterfactual,
@@ -470,4 +470,4 @@ export const CausalMechanismGraph: React.FC<CausalMechanismGraphProps> = ({
       </svg>
     </div>
   );
-};
+});

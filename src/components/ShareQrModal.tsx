@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Copy, ExternalLink, QrCode, X } from 'lucide-react';
-import { useMeridian } from '../state/MeridianContext';
+import { useActiveChapter, useMeridian } from '../state/MeridianContext';
 
 const LIVE_PAGES_URL = 'https://zebleck.github.io/meridian-ai-observatory/';
 const GITHUB_REPO_URL = 'https://github.com/zebleck/meridian-ai-observatory';
@@ -15,7 +15,8 @@ const TAB_LABELS: Record<string, string> = {
 };
 
 export const ShareQrModal: React.FC = () => {
-  const { shareQrOpen, setShareQrOpen, activeTab } = useMeridian();
+  const { activeTab } = useActiveChapter();
+  const { shareQrOpen, setShareQrOpen } = useMeridian();
   const [target, setTarget] = useState<'app' | 'repo'>('app');
   const [includeTab, setIncludeTab] = useState<boolean>(false);
   const [qrSvg, setQrSvg] = useState<string>('');

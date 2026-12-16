@@ -5,7 +5,7 @@ import { MethodologyModal } from './components/MethodologyModal';
 import { ShareQrModal } from './components/ShareQrModal';
 import { TopBar } from './components/TopBar';
 import { WorkspaceTab } from './engine/types';
-import { MeridianProvider, useMeridian } from './state/MeridianContext';
+import { MeridianProvider, useActiveChapter, useMeridian } from './state/MeridianContext';
 import { DisagreementView } from './views/DisagreementView';
 import { HistoryView } from './views/HistoryView';
 import { InterventionsView } from './views/InterventionsView';
@@ -30,7 +30,8 @@ const ChapterDivider: React.FC<{ num: string }> = ({ num }) => (
 );
 
 const MeridianWorkspace: React.FC = () => {
-  const { setActiveTab, setMethodologyOpen } = useMeridian();
+  const { setActiveTab } = useActiveChapter();
+  const { setMethodologyOpen } = useMeridian();
 
   // Smooth scroll-spy: highlights whichever chapter is currently in focus in the sticky TopBar
   useEffect(() => {

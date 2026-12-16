@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { formatQuarterLabel } from '../engine/simulation';
 import { WorkspaceTab } from '../engine/types';
-import { useMeridian } from '../state/MeridianContext';
+import { useActiveChapter, useMeridian } from '../state/MeridianContext';
 
 const TABS: Array<{
   id: WorkspaceTab;
@@ -29,9 +29,8 @@ const TABS: Array<{
 ];
 
 export const TopBar: React.FC = () => {
+  const { activeTab, jumpToSection } = useActiveChapter();
   const {
-    activeTab,
-    jumpToSection,
     inspectorOpen,
     setInspectorOpen,
     setMethodologyOpen,

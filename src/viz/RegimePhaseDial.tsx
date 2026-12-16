@@ -9,7 +9,7 @@ interface RegimePhaseDialProps {
   technicalMode?: boolean;
 }
 
-export const RegimePhaseDial: React.FC<RegimePhaseDialProps> = ({
+export const RegimePhaseDial: React.FC<RegimePhaseDialProps> = React.memo(({
   baseline,
   active,
   hasCounterfactual,
@@ -160,4 +160,4 @@ export const RegimePhaseDial: React.FC<RegimePhaseDialProps> = ({
       </div>
     </div>
   );
-};
+});

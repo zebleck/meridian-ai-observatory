@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -16,7 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { MODEL_ORDER, MODELS, OBSERVABLES, OBSERVABLE_LIST } from '../engine/data';
-import { computeEvidenceKnockoutDelta, formatQuarterLabel } from '../engine/simulation';
+import { computeEvidenceKnockoutDelta, formatQuarterLabel, runFastSummary } from '../engine/simulation';
 import { ObservableKey } from '../engine/types';
 import { useMeridian } from '../state/MeridianContext';
 import { RegimePhaseDial } from '../viz/RegimePhaseDial';
@@ -68,26 +68,32 @@ export const ObservatoryView: React.FC = () => {
   const idx2030 = activeResult.ensembleMedian.findIndex((p) => Math.abs(p.year - 2030.75) < 0.01);
   const row2030Act = activeResult.ensembleMedian[idx2030] ?? activeResult.ensembleMedian[35];
 
-  // Live leave-one-out impact for the two headline opposing studies (EV-15 & EV-14)
-  const simConfig = useMemo(
-    () => ({
-      epistemicQuarter,
-      evidenceWeights,
-      interventions,
-      mechanisms,
-      customModelWeights,
-    }),
-    [epistemicQuarter, evidenceWeights, interventions, mechanisms, customModelWeights]
-  );
+  const deferredEvidenceWeights = useDeferredValue(evidenceWeights);
+  const deferredInterventions = useDeferredValue(interventions);
+  const deferredMechanisms = useDeferredValue(mechanisms);
+  const deferredCustomWeights = useDeferredValue(customModelWeights);
 
-  const ev15Delta = useMemo(
-    () => computeEvidenceKnockoutDelta('ev15', simConfig, activeResult),
-    [simConfig, activeResult]
-  );
-  const ev14Delta = useMemo(
-    () => computeEvidenceKnockoutDelta('ev14', simConfig, activeResult),
-    [simConfig, activeResult]
-  );
+  // Live leave-one-out impact for the two headline opposing studies (EV-15 & EV-14)
+  const { ev15Delta, ev14Delta } = useMemo(() => {
+    const cfg = {
+      epistemicQuarter,
+      evidenceWeights: deferredEvidenceWeights,
+      interventions: deferredInterventions,
+      mechanisms: deferredMechanisms,
+      customModelWeights: deferredCustomWeights,
+    };
+    const curSum = runFastSummary(cfg, false);
+    return {
+      ev15Delta: computeEvidenceKnockoutDelta('ev15', cfg, curSum),
+      ev14Delta: computeEvidenceKnockoutDelta('ev14', cfg, curSum),
+    };
+  }, [
+    epistemicQuarter,
+    deferredEvidenceWeights,
+    deferredInterventions,
+    deferredMechanisms,
+    deferredCustomWeights,
+  ]);
 
   const p30Pct = activeResult.probRsiBy2030.p50 * 100;
   const p30BasePct = baselineResult.probRsiBy2030.p50 * 100;

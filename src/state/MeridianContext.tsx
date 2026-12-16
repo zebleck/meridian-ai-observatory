@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   DEFAULT_INTERVENTIONS,
   DEFAULT_MECHANISM_OVERRIDES,
@@ -87,6 +95,20 @@ export interface MeridianContextValue {
 }
 
 const MeridianContext = createContext<MeridianContextValue | null>(null);
+
+// Separate lightweight context for scroll-spy active chapter so scrolling NEVER re-renders heavy SVG chapters!
+interface ActiveChapterContextValue {
+  activeTab: WorkspaceTab;
+  setActiveTab: (tab: WorkspaceTab) => void;
+  jumpToSection: (tab: WorkspaceTab) => void;
+}
+const ActiveChapterContext = createContext<ActiveChapterContextValue | null>(null);
+
+export function useActiveChapter(): ActiveChapterContextValue {
+  const ctx = useContext(ActiveChapterContext);
+  if (!ctx) throw new Error('useActiveChapter must be used inside MeridianProvider');
+  return ctx;
+}
 
 const VALID_TABS: WorkspaceTab[] = [
   'observatory',
@@ -319,108 +341,166 @@ export const MeridianProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     );
   }, [mechanisms]);
 
+  // Use React 19 concurrent useDeferredValue so continuous slider drags stay 60fps & interruptible
+  const deferredEvidenceWeights = useDeferredValue(evidenceWeights);
+  const deferredInterventions = useDeferredValue(interventions);
+  const deferredMechanisms = useDeferredValue(mechanisms);
+  const deferredCustomWeights = useDeferredValue(customModelWeights);
+
   const baselineResult = useMemo(
     () =>
       runEnsembleSimulation({
         epistemicQuarter,
-        evidenceWeights,
+        evidenceWeights: deferredEvidenceWeights,
         interventions: DEFAULT_INTERVENTIONS,
-        mechanisms,
-        customModelWeights,
+        mechanisms: deferredMechanisms,
+        customModelWeights: deferredCustomWeights,
       }),
-    [epistemicQuarter, evidenceWeights, mechanisms, customModelWeights]
+    [epistemicQuarter, deferredEvidenceWeights, deferredMechanisms, deferredCustomWeights]
   );
 
   const activeResult = useMemo(() => {
     if (!hasActiveInterventions) return baselineResult;
     return runEnsembleSimulation({
       epistemicQuarter,
-      evidenceWeights,
-      interventions,
-      mechanisms,
-      customModelWeights,
+      evidenceWeights: deferredEvidenceWeights,
+      interventions: deferredInterventions,
+      mechanisms: deferredMechanisms,
+      customModelWeights: deferredCustomWeights,
     });
   }, [
     hasActiveInterventions,
     baselineResult,
     epistemicQuarter,
-    evidenceWeights,
-    interventions,
-    mechanisms,
-    customModelWeights,
+    deferredEvidenceWeights,
+    deferredInterventions,
+    deferredMechanisms,
+    deferredCustomWeights,
   ]);
 
   const compareResult = useMemo(() => {
     if (compareQuarter === null) return null;
     return runEnsembleSimulation({
       epistemicQuarter: compareQuarter,
-      evidenceWeights,
+      evidenceWeights: deferredEvidenceWeights,
       interventions: DEFAULT_INTERVENTIONS,
       mechanisms: DEFAULT_MECHANISM_OVERRIDES,
       customModelWeights: null,
     });
-  }, [compareQuarter, evidenceWeights]);
+  }, [compareQuarter, deferredEvidenceWeights]);
 
   const beliefHistory = useMemo(
-    () => computeBeliefHistorySeries(evidenceWeights, EPISTEMIC_MILESTONES),
-    [evidenceWeights]
+    () => computeBeliefHistorySeries(deferredEvidenceWeights, EPISTEMIC_MILESTONES),
+    [deferredEvidenceWeights]
   );
 
-  const value: MeridianContextValue = {
-    activeTab,
-    setActiveTab,
-    jumpToSection,
-    epistemicQuarter,
-    setEpistemicQuarter,
-    compareQuarter,
-    setCompareQuarter,
-    isReplaying,
-    toggleReplay,
-    evidenceWeights,
-    setEvidenceWeight,
-    toggleEvidenceKnockout,
-    resetEvidenceWeights,
-    interventions,
-    updateIntervention,
-    applyInterventionPreset,
-    resetInterventions,
-    mechanisms,
-    updateMechanisms,
-    resetMechanisms,
-    customModelWeights,
-    setCustomModelWeights,
-    selectedObservable,
-    setSelectedObservable,
-    selectedNodeId,
-    setSelectedNodeId,
-    inspectorOpen,
-    setInspectorOpen,
-    inspectorFilterNode,
-    setInspectorFilterNode,
-    focusedEvidenceId,
-    setFocusedEvidenceId,
-    inspectNodeEvidence,
-    inspectEvidenceItem,
-    methodologyOpen,
-    setMethodologyOpen,
-    shareQrOpen,
-    setShareQrOpen,
-    timeMachineOpen,
-    setTimeMachineOpen,
-    technicalMode,
-    setTechnicalMode,
-    baselineResult,
-    activeResult,
-    compareResult,
-    beliefHistory,
-    hasActiveInterventions,
-    activeInterventionCount,
-    knockedOutCount,
-    reweightedCount,
-    hasMechanismPerturbations,
-  };
+  // Memoize core context WITHOUT activeTab dependency so scrolling past chapters triggers ZERO chart re-renders!
+  const activeChapterValue = useMemo(
+    () => ({ activeTab, setActiveTab, jumpToSection }),
+    [activeTab, jumpToSection]
+  );
 
-  return <MeridianContext.Provider value={value}>{children}</MeridianContext.Provider>;
+  const value = useMemo<MeridianContextValue>(
+    () => ({
+      activeTab: 'observatory',
+      setActiveTab,
+      jumpToSection,
+      epistemicQuarter,
+      setEpistemicQuarter,
+      compareQuarter,
+      setCompareQuarter,
+      isReplaying,
+      toggleReplay,
+      evidenceWeights,
+      setEvidenceWeight,
+      toggleEvidenceKnockout,
+      resetEvidenceWeights,
+      interventions,
+      updateIntervention,
+      applyInterventionPreset,
+      resetInterventions,
+      mechanisms,
+      updateMechanisms,
+      resetMechanisms,
+      customModelWeights,
+      setCustomModelWeights,
+      selectedObservable,
+      setSelectedObservable,
+      selectedNodeId,
+      setSelectedNodeId,
+      inspectorOpen,
+      setInspectorOpen,
+      inspectorFilterNode,
+      setInspectorFilterNode,
+      focusedEvidenceId,
+      setFocusedEvidenceId,
+      inspectNodeEvidence,
+      inspectEvidenceItem,
+      methodologyOpen,
+      setMethodologyOpen,
+      shareQrOpen,
+      setShareQrOpen,
+      timeMachineOpen,
+      setTimeMachineOpen,
+      technicalMode,
+      setTechnicalMode,
+      baselineResult,
+      activeResult,
+      compareResult,
+      beliefHistory,
+      hasActiveInterventions,
+      activeInterventionCount,
+      knockedOutCount,
+      reweightedCount,
+      hasMechanismPerturbations,
+    }),
+    [
+      setActiveTab,
+      jumpToSection,
+      epistemicQuarter,
+      compareQuarter,
+      isReplaying,
+      toggleReplay,
+      evidenceWeights,
+      setEvidenceWeight,
+      toggleEvidenceKnockout,
+      resetEvidenceWeights,
+      interventions,
+      updateIntervention,
+      applyInterventionPreset,
+      resetInterventions,
+      mechanisms,
+      updateMechanisms,
+      resetMechanisms,
+      customModelWeights,
+      selectedObservable,
+      selectedNodeId,
+      inspectorOpen,
+      inspectorFilterNode,
+      focusedEvidenceId,
+      inspectNodeEvidence,
+      inspectEvidenceItem,
+      methodologyOpen,
+      shareQrOpen,
+      timeMachineOpen,
+      technicalMode,
+      baselineResult,
+      activeResult,
+      compareResult,
+      beliefHistory,
+      hasActiveInterventions,
+      activeInterventionCount,
+      knockedOutCount,
+      reweightedCount,
+      hasMechanismPerturbations,
+    ]
+  );
+
+  return (
+    <ActiveChapterContext.Provider value={activeChapterValue}>
+      <MeridianContext.Provider value={value}>{children}</MeridianContext.Provider>
+    </ActiveChapterContext.Provider>
+  );
 };
 
 export function useMeridian(): MeridianContextValue {

@@ -11,7 +11,7 @@ interface SimpleFlywheelDiagramProps {
   technicalMode?: boolean;
 }
 
-export const SimpleFlywheelDiagram: React.FC<SimpleFlywheelDiagramProps> = ({
+export const SimpleFlywheelDiagram: React.FC<SimpleFlywheelDiagramProps> = React.memo(({
   baseline,
   active,
   hasCounterfactual,
@@ -504,4 +504,4 @@ export const SimpleFlywheelDiagram: React.FC<SimpleFlywheelDiagramProps> = ({
       </div>
     </div>
   );
-};
+});

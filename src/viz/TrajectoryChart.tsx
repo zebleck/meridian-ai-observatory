@@ -15,7 +15,7 @@ interface TrajectoryChartProps {
   height?: number;
 }
 
-export const TrajectoryChart: React.FC<TrajectoryChartProps> = ({
+export const TrajectoryChart: React.FC<TrajectoryChartProps> = React.memo(({
   observable,
   baseline,
   active,
@@ -652,4 +652,4 @@ export const TrajectoryChart: React.FC<TrajectoryChartProps> = ({
       )}
     </div>
   );
-};
+});
